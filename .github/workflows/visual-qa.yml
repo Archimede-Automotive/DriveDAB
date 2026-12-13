@@ -1,4 +1,4 @@
-name: DriveDAB Android startup QA
+name: DriveDAB GT visual baseline
 on:
   push:
     branches: ['feature/modular-radio-0.1.0']
@@ -45,11 +45,12 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm clear com.archimede.drivedab
             adb logcat -c
-            adb shell am start -W -n com.archimede.drivedab/.MainActivity || true
-            sleep 8
-            adb logcat -d -b crash
-            adb logcat -d -s AndroidRuntime:E
-            adb shell pidof com.archimede.drivedab
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.archimede.drivedab
-            adb shell uiautomator dump /sdcard/drivedab-startup.xml
-            adb shell cat /sdcard/drivedab-startup.xml | grep -F 'Nessuna stazione'
+            adb shell am start -W -n com.archimede.drivedab/.MainActivity
+            python3 scripts/visual-baseline.py
+      - name: Save screenshots and UI bounds only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drivedab-visual-baseline
+          path: visual-qa/
+          if-no-files-found: error
