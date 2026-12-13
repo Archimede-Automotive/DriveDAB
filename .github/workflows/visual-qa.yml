@@ -1,4 +1,4 @@
-name: DriveDAB GT night player phase 1 fullscreen confirmation and preset geometry QA
+name: DriveDAB GT night player phase 1 AOSP emulator fullscreen and preset geometry QA
 on:
   push:
     branches: ['feature/modular-radio-0.1.0']
@@ -34,12 +34,13 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            adb shell getprop sys.boot_completed | grep -q '^1'
             adb shell wm size 720x1280
             adb shell wm density 320
             adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -47,7 +48,7 @@ jobs:
             adb logcat -c
             adb shell am start -W -n com.archimede.drivedab/.MainActivity
             python3 scripts/visual-baseline.py
-      - name: Save screenshots and UI bounds only
+      - name: Save diagnostic screenshots, UI bounds and window state
         if: always()
         uses: actions/upload-artifact@v4
         with:
