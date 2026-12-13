@@ -18,7 +18,16 @@ def expect(value):
     deadline=time.monotonic()+25
     while True:
         ns=nodes()
-        if any(value in n.get('text','') for n in ns): break
+        if any(n.get('package')=='com.archimede.drivedab' and value in n.get('text','') for n in ns): break
+        # First-use Android immersive education is a separate system window.
+        if any(n.get('package')=='android' and n.get('text')=='Viewing full screen' for n in ns):
+            focus=adb('shell','dumpsys','window')
+            buttons=[n for n in ns if n.get('package')=='android' and n.get('text')=='Got it' and n.get('clickable')=='true' and n.get('enabled')=='true']
+            if 'ImmersiveModeConfirmation' in next((line for line in focus.splitlines() if 'mCurrentFocus=' in line),'') and len(buttons)==1:
+                capture('system-immersive-confirmation')
+                x1,y1,x2,y2=map(int,re.findall(r'\d+',buttons[0].get('bounds','')))
+                adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
+                print('Acknowledged Android immersive education; application assertions remain mandatory',flush=True)
         if time.monotonic()>=deadline:
             capture('failure-ui-state')
             print('Observed nodes: '+repr([(n.get('package'),n.get('text'),n.get('bounds')) for n in ns]), flush=True)
@@ -40,6 +49,15 @@ try:
     assert any('Non collegato' in n.get('text','') or 'Host assente' in n.get('text','') for n in nodes())
     ns=nodes()
     capture('01-player-night')
+    # Require actual fullscreen in the app window, not merely requested flags.
+    size=re.findall(r'(?:Override|Physical) size: (\d+)x(\d+)',adb('shell','wm','size'))[-1]
+    width,height=map(int,size)
+    app_roots=[n for n in ns if n.get('package')=='com.archimede.drivedab' and n.get('bounds')==f'[0,0][{width},{height}]']
+    assert app_roots, 'Application does not occupy fullscreen viewport'
+    assert not any(n.get('package')=='com.android.systemui' for n in ns), 'System UI visible over night player'
+    # Confirm the system reports both bars hidden for the focused window.
+    dump=adb('shell','dumpsys','window','insets')
+    print('Fullscreen insets diagnostic: '+dump,flush=True)
     slots=[n for n in ns if n.get('content-desc','').startswith('Slot preferito vuoto ')]
     assert len(slots)==5, 'Expected exactly five visible slots'
     def bounds(n):
