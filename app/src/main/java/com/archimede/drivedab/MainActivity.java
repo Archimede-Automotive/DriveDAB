@@ -199,7 +199,7 @@ public final class MainActivity extends Activity {
         }
     }
     private void settings(){
-        LinearLayout c=card(body);add(text("IMPOSTAZIONI",20,fg,true),c);c.addView(button(night?"Modalità diurna":"Modalità notturna",true,()->{night=!night;store.setNight(night);render();}));usbStatus(c);c.addView(button("Aggiorna stato USB",true,engine::refresh));add(text("Offline • 0.1.1-dev",13,secondary,false),c);
+        LinearLayout c=card(body);add(text("IMPOSTAZIONI",20,fg,true),c);c.addView(button(night?"Modalità diurna":"Modalità notturna",true,()->{night=!night;store.setNight(night);render();}));usbStatus(c);c.addView(button("Aggiorna stato USB",true,engine::refresh));add(text("Offline • 0.1.2-dev",13,secondary,false),c);
     }
     private String stateLabel(TunerBackend.State s){switch(s){case HOST_UNAVAILABLE:return "Host assente";case DISCONNECTED:return "Non collegato";case PERMISSION_REQUIRED:return "Permesso richiesto";case PERMISSION_DENIED:return "Permesso negato";case UNSUPPORTED:return "Non supportato";case UNVERIFIED:return "Da verificare";case READY:return "Pronto";case SCANNING:return "Scansione";case PLAYING:return "In riproduzione";case SIGNAL_LOST:return "Segnale perso";default:return "Errore";}}
     /** Materiali GT ricostruiti proceduralmente: nessun pixel dimostrativo dei mockup. */
