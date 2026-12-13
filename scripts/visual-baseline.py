@@ -7,6 +7,7 @@ def capture(name):
     assert png.startswith(b'\x89PNG\r\n\x1a\n')
     Path('visual-qa',name+'.png').write_bytes(png)
     Path('visual-qa',name+'.xml').write_text(adb('shell','cat','/sdcard/drivedab-qa.xml'))
+    Path('visual-qa',name+'-window.txt').write_text(adb('shell','dumpsys','window'))
 
 def adb(*args):
     return subprocess.check_output(['adb', *args], text=True)
@@ -91,5 +92,25 @@ try:
     expect('Nessuna stazione')
     assert 'com.archimede.drivedab' not in adb('logcat','-d','-b','crash')
     print('PASS: startup, no tuner, day/night, navigation; no app crash', flush=True)
+except Exception:
+    # Each diagnostic is independent; preserve the original failure even if adb fails.
+    folder=Path('visual-qa')
+    folder.mkdir(exist_ok=True)
+    for name,args in [
+        ('failure-final.png',['exec-out','screencap','-p']),
+        ('failure-final-window.txt',['shell','dumpsys','window']),
+        ('failure-final-activity.txt',['shell','dumpsys','activity','activities']),
+        ('failure-final-logcat.txt',['logcat','-d','-t','1500']),
+    ]:
+        try:
+            (folder/name).write_bytes(subprocess.check_output(['adb',*args],timeout=20))
+        except Exception as diagnostic_error:
+            print('Diagnostic failure '+name+': '+repr(diagnostic_error),flush=True)
+    try:
+        nodes()
+        (folder/'failure-final.xml').write_text(adb('shell','cat','/sdcard/drivedab-qa.xml'))
+    except Exception as diagnostic_error:
+        print('UI hierarchy diagnostic failure: '+repr(diagnostic_error),flush=True)
+    raise
 finally:
     print(adb('logcat','-d','-b','crash'))
