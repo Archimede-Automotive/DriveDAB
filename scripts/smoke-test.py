@@ -6,8 +6,21 @@ def nodes():
     adb('shell','uiautomator','dump','/sdcard/drivedab-qa.xml')
     return list(ET.fromstring(adb('shell','cat','/sdcard/drivedab-qa.xml')).iter('node'))
 def expect(value):
-    ns=nodes()
-    assert any(value in n.get('text','') for n in ns), 'Missing UI state: '+value
+    deadline=time.monotonic()+25
+    while True:
+        ns=nodes()
+        if any(n.get('package')=='com.archimede.drivedab' and value in n.get('text','') for n in ns):
+            break
+        if any(n.get('package')=='android' and n.get('text')=='Viewing full screen' for n in ns):
+            focus=adb('shell','dumpsys','window')
+            buttons=[n for n in ns if n.get('package')=='android' and n.get('text')=='Got it' and n.get('enabled')=='true' and n.get('clickable')=='true']
+            if 'ImmersiveModeConfirmation' in next((line for line in focus.splitlines() if 'mCurrentFocus=' in line),'') and len(buttons)==1:
+                x1,y1,x2,y2=map(int,re.findall(r'\d+',buttons[0].get('bounds','')))
+                adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
+        if time.monotonic()>=deadline:
+            print(repr([(n.get('package'),n.get('text'),n.get('bounds')) for n in ns]),flush=True)
+            print(adb('shell','dumpsys','window'),flush=True)
+            raise AssertionError('Missing UI state: '+value)
     assert not any('Radio GT Italia' in n.get('text','') for n in ns)
     assert adb('shell','pidof','com.archimede.drivedab').strip()
     print('PASS UI: '+value, flush=True)
