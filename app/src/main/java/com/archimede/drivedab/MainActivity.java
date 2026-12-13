@@ -119,30 +119,45 @@ public final class MainActivity extends Activity {
     }
     private Station currentStation(RadioMetadata m){if(m!=null)for(Station s:engine.catalog().stations())if(s.key().equals(m.serviceKey()))return s;return null;}
     private void player(){
+        final boolean compact=night;
+        if(compact){body.setPadding(0,0,0,0);}
         usbStatus(body);
         TunerBackend.Snapshot s=engine.state();RadioMetadata m=engine.metadata();Station current=currentStation(m);
-        LinearLayout hero=card(body);LinearLayout split=row();split.setGravity(Gravity.TOP);
+        LinearLayout hero=card(body);if(compact){hero.setPadding(dp(6),dp(4),dp(6),dp(4));LinearLayout.LayoutParams hp=(LinearLayout.LayoutParams)hero.getLayoutParams();hp.setMargins(0,dp(2),0,dp(2));hero.setLayoutParams(hp);}LinearLayout split=row();split.setGravity(Gravity.TOP);
         LinearLayout cover=column();cover.setGravity(Gravity.CENTER);cover.setBackground(metal(false,false));cover.setPadding(dp(3),dp(3),dp(3),dp(3));
         Bitmap artwork=null;if(m!=null){byte[] slide=m.slideshow();if(slide!=null&&slide.length<=1024*1024)artwork=BitmapFactory.decodeByteArray(slide,0,slide.length);}
         if(artwork!=null){ImageView iv=new ImageView(this);iv.setImageBitmap(artwork);iv.setScaleType(ImageView.ScaleType.FIT_CENTER);iv.setContentDescription("Immagine ricevuta via DAB");cover.addView(iv,new LinearLayout.LayoutParams(-1,-1));}
         else {add(centered("DAB+",28,secondary,true),cover);add(centered("Nessuna immagine",11,secondary,false),cover);}
-        LinearLayout.LayoutParams coverParams=new LinearLayout.LayoutParams(0,scaled(142),0.43f);coverParams.setMargins(0,0,dp(8),0);split.addView(cover,coverParams);
+        LinearLayout.LayoutParams coverParams=new LinearLayout.LayoutParams(0,scaled(compact?116:142),compact?0.48f:0.43f);coverParams.setMargins(0,0,dp(8),0);split.addView(cover,coverParams);
         LinearLayout info=column();add(text(current==null?"Nessuna stazione":current.name(),24,fg,true),info);
         add(text("DAB+  |  Ensemble: "+(current==null?"—":current.ensemble()),12,secondary,false),info);
         add(text("Canale: —",14,fg,true),info);rule(info);
         add(text("In onda ora:",12,secondary,false),info);add(text(m!=null&&m.dls()!=null?m.dls():"Metadati non disponibili",15,fg,true),info);
-        split.addView(info,new LinearLayout.LayoutParams(0,-2,0.57f));hero.addView(split);
-        LinearLayout quality=card(body);LinearLayout meters=row();LinearLayout signal=column();add(text("Segnale",12,fg,true),signal);add(text(m!=null&&m.cer()!=null?"CER "+m.cer():"—",15,secondary,true),signal);
+        split.addView(info,new LinearLayout.LayoutParams(0,-2,compact?0.52f:0.57f));hero.addView(split);
+        LinearLayout quality=card(body);if(compact){quality.setPadding(dp(6),dp(3),dp(6),dp(3));LinearLayout.LayoutParams qp=(LinearLayout.LayoutParams)quality.getLayoutParams();qp.setMargins(0,dp(2),0,dp(2));quality.setLayoutParams(qp);}LinearLayout meters=row();LinearLayout signal=column();add(text("Segnale",12,fg,true),signal);add(text(m!=null&&m.cer()!=null?"CER "+m.cer():"—",15,secondary,true),signal);
         LinearLayout bars=row();for(int j=0;j<7;j++){View bar=new View(this);bar.setBackgroundColor(edge);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(4+j*2),1);bp.gravity=Gravity.BOTTOM;bp.setMargins(dp(1),0,dp(1),0);bars.addView(bar,bp);}bars.setContentDescription("Scala inattiva; nessun livello calibrato disponibile");signal.addView(bars);weighted(meters,signal);divider(meters);
         LinearLayout snr=column();add(text("Qualità (SNR)   "+(m!=null&&m.snrDb()!=null?m.snrDb()+" dB":"—"),12,fg,true),snr);View track=new View(this);track.setBackgroundColor(edge);snr.addView(track,new LinearLayout.LayoutParams(-1,dp(5)));weighted(meters,snr,1.4f);quality.addView(meters);rule(quality);
         LinearLayout data=row();weighted(data,text("Servizio:\n"+(current==null?"—":current.name()),12,fg,true));weighted(data,text("Ensemble:\n"+(current==null?"—":current.ensemble()),12,fg,true));weighted(data,text("Bitrate:\n"+(m!=null&&m.bitrateKbps()!=null?m.bitrateKbps()+" kbit/s":"—"),12,fg,true));quality.addView(data);
         LinearLayout controls=row();controls.setGravity(Gravity.CENTER);
-        Button previous=button("",false,()->{});previous.setContentDescription("Stazione precedente non disponibile");glyph(previous,"","previous",true,32,false);previous.setMinHeight(scaled(54));weighted(controls,previous);
+        Button previous=button("",false,()->{});previous.setContentDescription("Stazione precedente non disponibile");glyph(previous,"","previous",true,32,false);previous.setMinHeight(scaled(compact?48:54));weighted(controls,previous);
         boolean stop=s.supports(TunerBackend.Capability.STOP);Button center=button("",stop,engine::stop);center.setContentDescription(stop?"Arresta riproduzione":"Riproduzione non disponibile");glyph(center,"",stop?"stop":"play",true,36,false);center.setBackground(metal(true,true));
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(scaled(84),scaled(84));cp.setMargins(dp(6),dp(5),dp(6),dp(5));controls.addView(center,cp);
-        Button next=button("",false,()->{});next.setContentDescription("Stazione successiva non disponibile");glyph(next,"","next",true,32,false);next.setMinHeight(scaled(54));weighted(controls,next);body.addView(controls);
-        LinearLayout shortcuts=row();Button heart=button("Preferiti",current!=null,()->{if(engine.catalog().toggleFavorite(current.key()))render();});glyph(heart,"Preferiti","heart",false,23,true);weighted(shortcuts,heart);Button scan=button("Scansione",s.supports(TunerBackend.Capability.SCAN),engine::scan);glyph(scan,"Scansione","antenna",false,23,false);weighted(shortcuts,scan);body.addView(shortcuts);
-        presets(body);
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(scaled(compact?64:84),scaled(compact?64:84));cp.setMargins(dp(6),dp(compact?1:5),dp(6),dp(compact?1:5));controls.addView(center,cp);
+        Button next=button("",false,()->{});next.setContentDescription("Stazione successiva non disponibile");glyph(next,"","next",true,32,false);next.setMinHeight(scaled(compact?48:54));weighted(controls,next);body.addView(controls);
+        LinearLayout shortcuts=row();Button heart=button("Preferiti",compact||current!=null,()->{if(current!=null){if(engine.catalog().toggleFavorite(current.key()))render();}else if(compact)go(1,true);});glyph(heart,"Preferiti","heart",false,23,true);weighted(shortcuts,heart);Button scan=button("Scansione",s.supports(TunerBackend.Capability.SCAN),engine::scan);glyph(scan,"Scansione","antenna",false,23,false);weighted(shortcuts,scan);body.addView(shortcuts);
+        if(compact)nightPlayerPresets(body);else presets(body);
+    }
+    private void nightPlayerPresets(LinearLayout parent){
+        LinearLayout strip=card(parent);strip.setPadding(dp(6),dp(3),dp(6),dp(3));
+        LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)strip.getLayoutParams();p.setMargins(0,dp(2),0,dp(2));strip.setLayoutParams(p);
+        add(text("///  Preferiti",15,fg,true),strip);
+        List<Station> favorites=engine.catalog().favorites();LinearLayout slots=row();
+        for(int i=0;i<5;i++){
+            final Station favorite=i<favorites.size()?favorites.get(i):null;
+            Button slot=button(favorite==null?"—":favorite.name(),favorite!=null&&engine.state().supports(TunerBackend.Capability.TUNE),()->engine.tune(favorite));
+            slot.setContentDescription(favorite==null?"Slot preferito vuoto "+(i+1):favorite.name());
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(1),0,dp(1),0);slots.addView(slot,lp);
+        }
+        strip.addView(slots);
     }
     private void presets(LinearLayout parent){
         LinearLayout strip=card(parent);add(text("///  Preferiti",15,fg,true),strip);
