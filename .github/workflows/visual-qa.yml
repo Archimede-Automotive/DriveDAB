@@ -1,4 +1,4 @@
-name: DriveDAB GT visual baseline
+name: DriveDAB GT night player phase 1 QA
 on:
   push:
     branches: ['feature/modular-radio-0.1.0']
@@ -23,7 +23,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build original APK
+      - name: Build diagnostic APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Enable KVM
         run: |
