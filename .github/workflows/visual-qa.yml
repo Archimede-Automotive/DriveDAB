@@ -1,4 +1,4 @@
-name: DriveDAB GT night player phase 1 QA retry
+name: DriveDAB GT night player phase 1 fullscreen and preset geometry QA
 on:
   push:
     branches: ['feature/modular-radio-0.1.0']
