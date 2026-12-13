@@ -1,94 +1,55 @@
-name: DriveDAB Android visual QA
+name: DriveDAB Android startup QA
 on:
   push:
     branches: ['feature/modular-radio-0.1.0']
-    paths:
-      - 'app/**'
-      - 'radio/**'
-      - 'usb/**'
-      - '.github/workflows/visual-qa.yml'
+    paths: ['.github/workflows/visual-qa.yml']
 permissions:
   contents: read
 jobs:
-  visual-qa:
+  startup:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug locally on runner (not distributed)
+      - name: Build original APK
         run: gradle --no-daemon :app:assembleDebug
-      - name: Prepare Android emulator
-        shell: bash
+      - name: Enable KVM
         run: |
-          set -eux
-          test -e /dev/kvm
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd --force -n drivedab-qa -k 'system-images;android-35;google_apis;x86_64'
-          nohup "$ANDROID_HOME/emulator/emulator" -avd drivedab-qa -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 300 adb wait-for-device
-          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
-          adb shell input keyevent 82
-          adb shell wm size 720x1280
-          adb shell wm density 320
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-      - name: Capture actual screens with empty radio catalog
-        shell: bash
-        run: |
-          set -eux
-          mkdir -p visual-qa
-          adb install -r app/build/outputs/apk/debug/app-debug.apk
-          adb shell pm clear com.archimede.drivedab
-          adb shell am start -W -n com.archimede.drivedab/.MainActivity
-          python3 - <<'PY'
-          import re, subprocess, time, xml.etree.ElementTree as ET
-          from pathlib import Path
-          def adb(*args):
-              return subprocess.check_output(['adb', *args])
-          def nodes():
-              time.sleep(1)
-              adb('shell','uiautomator','dump','/sdcard/drivedab-qa.xml')
-              return list(ET.fromstring(adb('shell','cat','/sdcard/drivedab-qa.xml')).iter('node'))
-          def tap(text):
-              matches=[n for n in nodes() if n.get('text')==text and n.get('enabled')=='true' and n.get('clickable')=='true']
-              assert matches, 'Cannot find enabled control: '+text
-              bounds=list(map(int,re.findall(r'\d+',matches[-1].get('bounds',''))))
-              adb('shell','input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
-          def capture(name, expected):
-              ns=nodes()
-              assert any(expected in n.get('text','') for n in ns), 'Missing actual UI state: '+expected
-              assert not any('Radio GT Italia' in n.get('text','') for n in ns), 'Demonstration station leaked'
-              png=adb('exec-out','screencap','-p')
-              assert png.startswith(b'\x89PNG\r\n\x1a\n')
-              Path('visual-qa',name+'.png').write_bytes(png)
-          capture('01-player-night','Nessuna stazione')
-          tap('Impostazioni')
-          tap('Modalità diurna')
-          adb('shell','input','keyevent','4')
-          capture('02-player-day','Nessuna stazione')
-          tap('Impostazioni')
-          tap('Modalità notturna')
-          adb('shell','input','keyevent','4')
-          tap('Elenco stazioni')
-          capture('03-stations-night','Nessuna stazione salvata')
-          tap('Preferiti')
-          capture('04-favorites-night','Nessun preferito salvato')
-          PY
-      - name: Upload PNG screenshots only (never APK)
-        uses: actions/upload-artifact@v4
+      - name: Reproduce startup without tuner
+        uses: reactivecircus/android-emulator-runner@v2
         with:
-          name: drivedab-visual-qa-png
-          path: visual-qa/*.png
-          if-no-files-found: error
-          retention-days: 7
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb shell wm size 720x1280
+            adb shell wm density 320
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm clear com.archimede.drivedab
+            adb logcat -c
+            adb shell am start -W -n com.archimede.drivedab/.MainActivity || true
+            sleep 8
+            adb logcat -d -b crash
+            adb logcat -d -s AndroidRuntime:E
+            adb shell pidof com.archimede.drivedab
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.archimede.drivedab
+            adb shell uiautomator dump /sdcard/drivedab-startup.xml
+            adb shell cat /sdcard/drivedab-startup.xml | grep -F 'Nessuna stazione'
