@@ -38,7 +38,19 @@ try:
     capture('00-startup-before-assertion')
     expect('Nessuna stazione')
     assert any('Non collegato' in n.get('text','') or 'Host assente' in n.get('text','') for n in nodes())
+    ns=nodes()
     capture('01-player-night')
+    slots=[n for n in ns if n.get('content-desc','').startswith('Slot preferito vuoto ')]
+    assert len(slots)==5, 'Expected exactly five visible slots'
+    def bounds(n):
+        return list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+    density=int(re.findall(r'(?:Override|Physical) density: (\d+)',adb('shell','wm','density'))[-1])
+    dock=[n for n in ns if n.get('text')=='Impostazioni' and n.get('clickable')=='true']
+    assert dock, 'Dock missing'
+    rects=sorted([bounds(n) for n in slots])
+    assert all(r[3]-r[1]>=round(48*density/160)-1 and r[2]>r[0] and r[3]<=bounds(dock[-1])[1] for r in rects), 'Clipped or overlapping preset'
+    assert all(a[2]<=b[0] and a[1]==b[1] and a[3]==b[3] for a,b in zip(rects,rects[1:])), 'Preset row geometry invalid'
+    print('PASS five full-height presets above dock: '+repr(rects),flush=True)
     tap('Impostazioni')
     expect('Modalità diurna')
     tap('Modalità diurna')
