@@ -8,7 +8,7 @@ public final class RadioEngine implements TunerBackend.Listener, AutoCloseable {
     private final AudioPort audio;
     private final SessionPort session;
     private final Runnable changed;
-    private TunerBackend.Snapshot state=new TunerBackend.Snapshot(TunerBackend.State.DISCONNECTED,"",Set.of());
+    private TunerBackend.Snapshot state=new TunerBackend.Snapshot(TunerBackend.State.DISCONNECTED,"",java.util.Collections.emptySet());
     private RadioMetadata metadata;
     private boolean closed;
     public RadioEngine(TunerBackend backend,Catalog catalog,AudioPort audio,SessionPort session,Runnable changed) {
@@ -28,5 +28,5 @@ public final class RadioEngine implements TunerBackend.Listener, AutoCloseable {
     @Override public void onMetadata(RadioMetadata m){if(!closed&&state.state()==TunerBackend.State.PLAYING){metadata=m;publish();}}
     @Override public void onAudio(byte[] p,int rate,int channels){if(!closed&&audio!=null&&state.state()==TunerBackend.State.PLAYING&&state.supports(TunerBackend.Capability.AUDIO))audio.pcm(p,rate,channels);}
     private void publish(){if(session!=null)session.update(state,metadata);changed.run();}
-    @Override public void close(){if(closed)return;closed=true;backend.close();if(audio!=null)audio.stop();if(session!=null)session.close();metadata=null;state=new TunerBackend.Snapshot(TunerBackend.State.DISCONNECTED,"",Set.of());}
+    @Override public void close(){if(closed)return;closed=true;backend.close();if(audio!=null)audio.stop();if(session!=null)session.close();metadata=null;state=new TunerBackend.Snapshot(TunerBackend.State.DISCONNECTED,"",java.util.Collections.emptySet());}
 }

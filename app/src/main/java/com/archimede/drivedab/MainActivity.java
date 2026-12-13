@@ -20,7 +20,7 @@ public final class MainActivity extends Activity {
         super.onCreate(b);store=new LocalStore(this);night=store.isNight();
         if(b!=null){screen=b.getInt("screen");favoritesOnly=b.getBoolean("favorites");}
         engine=new RadioEngine(new UsbTunerBackend(this),new Catalog(store),null,null,this::render);
-        render();engine.start();
+        engine.start();
     }
     @Override protected void onResume(){super.onResume();if(engine!=null)engine.refresh();}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("screen",screen);b.putBoolean("favorites",favoritesOnly);}

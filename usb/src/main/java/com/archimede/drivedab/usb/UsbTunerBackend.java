@@ -57,7 +57,7 @@ public final class UsbTunerBackend implements TunerBackend {
             if(in&&out)return true;
         }return false;
     }
-    private void emit(State state,String detail){if(listener!=null)listener.onState(new Snapshot(state,detail,Set.of()));}
+    private void emit(State state,String detail){if(listener!=null)listener.onState(new Snapshot(state,detail,Collections.emptySet()));}
     @Override public void requestPermission(){
         if(!registered||manager==null||selectedDevice==null||requestedDevice!=null)return;
         UsbDevice d=manager.getDeviceList().get(selectedDevice);

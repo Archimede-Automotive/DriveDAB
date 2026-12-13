@@ -6,7 +6,7 @@ public interface TunerBackend extends AutoCloseable {
     enum State { HOST_UNAVAILABLE, DISCONNECTED, PERMISSION_REQUIRED, PERMISSION_DENIED, UNSUPPORTED, UNVERIFIED, READY, SCANNING, PLAYING, SIGNAL_LOST, ERROR }
     enum Capability { SCAN, TUNE, AUDIO, DLS, SLS, CER, SNR, STOP }
     record Snapshot(State state, String detail, Set<Capability> capabilities) {
-        public Snapshot { java.util.Objects.requireNonNull(state); detail = detail == null ? "" : detail; capabilities = Set.copyOf(capabilities); }
+        public Snapshot { java.util.Objects.requireNonNull(state); detail = detail == null ? "" : detail; capabilities = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(capabilities)); }
         public boolean supports(Capability capability) { return capabilities.contains(capability); }
     }
     interface Listener {
