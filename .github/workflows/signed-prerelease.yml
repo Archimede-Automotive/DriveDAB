@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   publish:
-    if: github.event.before == 'f1bc382a45a638c007376412869539d80601a95a' && github.event.head_commit.message == 'release: authorize signed DriveDAB 0.1.0-dev visual test'
+    if: >-
+      github.event.before == '9da451097010b632316c72e798c9d5374927d135' && github.event.head_commit.message == 'release: retry signed DriveDAB with quoted workflow condition'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -32,7 +33,7 @@ jobs:
       - name: Verify authorized source and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == f1bc382a45a638c007376412869539d80601a95a ]]
+          [[ "$(git rev-parse HEAD^)" == 9da451097010b632316c72e798c9d5374927d135 ]]
           [[ "$(git diff --name-only HEAD^ HEAD)" == .github/workflows/signed-prerelease.yml ]]
           grep -F "versionName '0.1.0-dev'" app/build.gradle
           gradle --no-daemon :radio:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
