@@ -15,8 +15,15 @@ def nodes():
     adb('shell','uiautomator','dump','/sdcard/drivedab-qa.xml')
     return list(ET.fromstring(adb('shell','cat','/sdcard/drivedab-qa.xml')).iter('node'))
 def expect(value):
-    ns=nodes()
-    assert any(value in n.get('text','') for n in ns), 'Missing UI state: '+value
+    deadline=time.monotonic()+25
+    while True:
+        ns=nodes()
+        if any(value in n.get('text','') for n in ns): break
+        if time.monotonic()>=deadline:
+            capture('failure-ui-state')
+            print('Observed nodes: '+repr([(n.get('package'),n.get('text'),n.get('bounds')) for n in ns]), flush=True)
+            print(adb('shell','dumpsys','activity','activities'), flush=True)
+            raise AssertionError('Missing UI state: '+value)
     assert not any('Radio GT Italia' in n.get('text','') for n in ns)
     assert adb('shell','pidof','com.archimede.drivedab').strip()
     print('PASS UI: '+value, flush=True)
@@ -27,6 +34,8 @@ def tap(value):
     bounds=list(map(int,re.findall(r'\d+',matches[-1].get('bounds',''))))
     adb('shell','input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
 try:
+    nodes()
+    capture('00-startup-before-assertion')
     expect('Nessuna stazione')
     assert any('Non collegato' in n.get('text','') or 'Host assente' in n.get('text','') for n in nodes())
     capture('01-player-night')
