@@ -8,7 +8,7 @@ permissions:
 jobs:
   publish:
     if: >-
-      github.event.before == '9da451097010b632316c72e798c9d5374927d135' && github.event.head_commit.message == 'release: retry signed DriveDAB with quoted workflow condition'
+      github.event.before == 'da48b60c8af0857bfad85d9cab6848346489a2db' && github.event.head_commit.message == 'release: validate reconstructed JKS before signing'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,7 +33,7 @@ jobs:
       - name: Verify authorized source and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == 9da451097010b632316c72e798c9d5374927d135 ]]
+          [[ "$(git rev-parse HEAD^)" == da48b60c8af0857bfad85d9cab6848346489a2db ]]
           [[ "$(git diff --name-only HEAD^ HEAD)" == .github/workflows/signed-prerelease.yml ]]
           grep -F "versionName '0.1.0-dev'" app/build.gradle
           gradle --no-daemon :radio:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
@@ -49,9 +49,15 @@ jobs:
           umask 077
           trap 'rm -f "$RUNNER_TEMP/drivedab.jks"' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/drivedab.jks"
+          # JKS magic, then authenticated keystore and certificate verification.
+          [[ "$(od -An -tx1 -N4 "$RUNNER_TEMP/drivedab.jks" | tr -d ' \n')" == feedfeed ]] || { echo "::error::Reconstructed keystore is not JKS"; exit 1; }
+          keytool -list -storetype JKS -keystore "$RUNNER_TEMP/drivedab.jks" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" >/dev/null
+          pin=$(keytool -exportcert -storetype JKS -keystore "$RUNNER_TEMP/drivedab.jks" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" | sha256sum | cut -d ' ' -f1)
+          [[ "$pin" == d9022445af445021277c94e90bbd96d1091ca28a09350a3cab0b473e2088e666 ]] || { echo "::error::Keystore certificate pin mismatch"; exit 1; }
+          echo "JKS and certificate SHA-256 verified: $pin"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apk=DriveDAB-0.1.0-dev-test.apk
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/drivedab.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" app/build/outputs/apk/debug/app-debug.apk
+          "$tools/apksigner" sign --ks-type JKS --ks "$RUNNER_TEMP/drivedab.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" app/build/outputs/apk/debug/app-debug.apk
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/cert.txt"
           [[ "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/cert.txt")" == 1 ]]
           grep -Fx 'Signer #1 certificate SHA-256 digest: d9022445af445021277c94e90bbd96d1091ca28a09350a3cab0b473e2088e666' "$RUNNER_TEMP/cert.txt"
