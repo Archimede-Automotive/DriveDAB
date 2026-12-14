@@ -57,6 +57,17 @@ public class SourceCoordinatorTest {
             assertEquals(Availability.UNVERIFIED,c.snapshot().report().availability());assertTrue(c.snapshot().report().capabilities().isEmpty());assertNull(c.snapshot().report().metadata());
         }
     }
+    @Test public void unavailableEnginesExposeNoPlaybackCapabilities(){
+        LegacyDabAdapter dab=new LegacyDabAdapter();
+        try(SourceCoordinator c=new SourceCoordinator(Arrays.asList(dab,new UnavailableAdapters.AmFm(),new UnavailableAdapters.Internet(),new UnavailableAdapters.Internal(),new UnavailableAdapters.UsbMusic()),1000)){
+            for(Id id:Id.values()){
+                assertEquals(Result.ACCEPTED,c.select(id,id.name()).join().result());
+                assertEquals(Availability.UNAVAILABLE,c.snapshot().report().availability());
+                assertTrue(c.snapshot().report().capabilities().isEmpty());
+                assertEquals(Result.UNSUPPORTED,c.command(cmd(Action.PLAY)).join().result());
+            }
+        }
+    }
     @Test public void focusResumeRequiresSameLeaseAndNoExplicitStop(){
         IntegrationContracts.FocusLease f=new IntegrationContracts.FocusLease(Id.DAB_USB,1,2);
         IntegrationContracts.ResumeGuard g=new IntegrationContracts.ResumeGuard(f,true);

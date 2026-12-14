@@ -16,6 +16,8 @@ public final class SourceCoordinator implements AutoCloseable {
     private boolean busy,unsafe,closed,wantsPlay;
     private Report report=Report.unavailable("Nessuna sorgente selezionata");
     private CompletableFuture<Ack> pending;
+    private String pendingRequestId;
+    private ScheduledFuture<?> deadline;
     public SourceCoordinator(Collection<SourceAdapter> sources,long timeoutMs){
         if(timeoutMs<=0)throw new IllegalArgumentException("timeout");
         this.timeoutMs=timeoutMs;
@@ -27,17 +29,19 @@ public final class SourceCoordinator implements AutoCloseable {
     private CompletableFuture<Ack> result(String id,Result r){return CompletableFuture.completedFuture(new Ack(id,r,revision));}
     private void update(Report r){report=r;revision++;}
     private void fail(SourceModel.Error e,String why){unsafe=true;wantsPlay=false;update(Report.error(e,why));}
+    private void attemptQuiesce(){if(owner!=null)try{owner.release();}catch(RuntimeException ignored){}}
     private void complete(long op,String id,Result r){
         if(op!=operation||pending==null)return;
-        CompletableFuture<Ack> p=pending;pending=null;busy=false;revision++;
+        CompletableFuture<Ack> p=pending;pending=null;pendingRequestId=null;busy=false;revision++;
+        if(deadline!=null){deadline.cancel(false);deadline=null;}
         p.complete(new Ack(id,r,revision));
     }
     private long begin(CompletableFuture<Ack> future,String id){
-        busy=true;pending=future;revision++;long op=++operation;
-        timer.schedule(()->{synchronized(this){
+        busy=true;pending=future;pendingRequestId=id;revision++;long op=++operation;
+        deadline=timer.schedule(()->{synchronized(this){
             if(closed||!busy||operation!=op)return;
             fail(SourceModel.Error.TIMEOUT,"Operazione non confermata; nuova sorgente bloccata");
-            epoch++;complete(op,id,Result.TIMEOUT);
+            epoch++;attemptQuiesce();complete(op,id,Result.TIMEOUT);
         }},timeoutMs,TimeUnit.MILLISECONDS);
         return op;
     }
@@ -79,7 +83,8 @@ public final class SourceCoordinator implements AutoCloseable {
         if((r.playback()==Playback.PLAYING||r.playback()==Playback.BUFFERING)&&!wantsPlay){
             fail(SourceModel.Error.UNSOLICITED_PLAYBACK,"Riproduzione non richiesta");
             epoch++;
-            if(pending!=null)complete(operation,"unsolicited",Result.FAILED);
+            attemptQuiesce();
+            if(pending!=null)complete(operation,pendingRequestId,Result.FAILED);
             return;
         }
         if(r.availability()!=Availability.READY)wantsPlay=false;
@@ -106,7 +111,7 @@ public final class SourceCoordinator implements AutoCloseable {
     }
     @Override public synchronized void close(){
         if(closed)return;closed=true;epoch++;wantsPlay=false;
-        if(pending!=null)complete(operation,"closed",Result.REJECTED);
+        if(pending!=null)complete(operation,pendingRequestId,Result.REJECTED);
         if(owner!=null)try{owner.release();}catch(RuntimeException ignored){}
         owner=null;timer.shutdownNow();
     }
