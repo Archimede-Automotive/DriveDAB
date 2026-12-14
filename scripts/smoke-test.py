@@ -75,6 +75,79 @@ def tap(value):
     assert matches, 'Missing enabled control: '+value
     bounds=list(map(int,re.findall(r'\d+',matches[-1].get('bounds',''))))
     adb('shell','input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
+
+def control_enabled(ns,label):
+    return any(n.get('text')==label and n.get('enabled')=='true' and n.get('clickable')=='true' for n in ns)
+
+def tap_visible_station(names,used):
+    ns=app_nodes()
+    for name in names:
+        if name in used:continue
+        for n in ns:
+            text=n.get('text','')
+            if not text or text.splitlines()[0]!=name or n.get('enabled')!='true':continue
+            bounds=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+            if len(bounds)!=4 or bounds[2]-bounds[0]<10 or bounds[3]-bounds[1]<10:continue
+            # Catalog rows include a separate country/codec line; do not tap
+            # the now-playing title, which could contain the same name.
+            if len(text.splitlines())<2:continue
+            adb('shell','input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
+            return name
+    raise AssertionError('No untried real curated station visible')
+
+def wait_playing(seconds):
+    deadline=time.monotonic()+seconds
+    observed=None
+    while time.monotonic()<deadline:
+        ns=app_nodes()
+        playing=any(n.get('text')=='In riproduzione' for n in ns)
+        if playing and not control_enabled(ns,'Play') and control_enabled(ns,'Pausa') and control_enabled(ns,'Stop'):
+            if observed is not None and time.monotonic()-observed>=3:return True
+            if observed is None:observed=time.monotonic()
+        else:observed=None
+    return False
+
+def verify_live_internet():
+    # Real curated broadcast streams only, no synthetic production data.
+    # Bounded fallback between existing stations if a broadcaster is unavailable.
+    tap('Impostazioni')
+    tap('Radio Internet')
+    expect('Pronta — riproduzione manuale')
+    expect('stazioni • seleziona, poi Play')
+    used=set()
+    station=None
+    for attempt in range(3):
+        name=tap_visible_station(['Radio 105','R101','Radio Bruno','m2o','Radio Capital','Radio Cuore'],used)
+        used.add(name)
+        expect('Selezione senza avvio')
+        ns=app_nodes()
+        assert control_enabled(ns,'Play') and not control_enabled(ns,'Pausa'), 'Selection must not autoplay'
+        tap('Play')
+        if wait_playing(40):
+            station=name
+            print('PASS real Internet stream sustained Media3 isPlaying: '+station,flush=True)
+            break
+        print('Live stream not confirmed within limit: '+name,flush=True)
+        if control_enabled(app_nodes(),'Stop'):
+            tap('Stop')
+            expect('Arrestata')
+    assert station is not None,'No real Internet stream reached sustained playing state'
+    tap('Pausa')
+    expect('In pausa — ripresa live manuale')
+    ns=app_nodes()
+    assert control_enabled(ns,'Play') and not control_enabled(ns,'Pausa'),'Pause did not release live playback'
+    tap('Play')
+    assert wait_playing(45),'Explicit resume did not restore real live playback'
+    tap('Stop')
+    expect('Arrestata')
+    ns=app_nodes()
+    assert control_enabled(ns,'Play') and not control_enabled(ns,'Pausa') and not control_enabled(ns,'Stop'),'Stop did not release playback'
+    tap('Torna al DAB+')
+    expect('Radio Internet')
+    adb('shell','input','keyevent','4')
+    expect('Nessuna stazione',also_usb=True)
+    print('PASS live stream, pause, explicit resume, stop and return to DAB without tuner',flush=True)
+
 try:
     expect('Nessuna stazione',also_usb=True)
     tap('Impostazioni')
@@ -105,5 +178,6 @@ try:
     adb('shell','input','keyevent','4')
     expect('Nessuna stazione')
     print('PASS: startup, no tuner, day/night, navigation, Internet catalog and no autoplay; no app crash', flush=True)
+    verify_live_internet()
 finally:
     print(adb('logcat','-d','-b','crash'))

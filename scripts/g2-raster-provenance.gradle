@@ -1,0 +1,16 @@
+// Verification only: obtain exact AARs on the resolved debug runtime classpath.
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.project(':app')
+    app.tasks.register('writeG2RasterProvenance') {
+        doLast {
+            def artifacts = app.configurations.debugRuntimeClasspath.resolvedConfiguration.resolvedArtifacts.findAll { it.extension == 'aar' }
+            def rows = artifacts.collect { artifact ->
+                def id = artifact.moduleVersion.id
+                [group: id.group, name: id.name, version: id.version, path: artifact.file.canonicalPath]
+            }.sort { a, b -> (a.group+':'+a.name+':'+a.version) <=> (b.group+':'+b.name+':'+b.version) }
+            def path = new File(System.getenv('RUNNER_TEMP'), 'g2-raster-aars.json')
+            path.text = groovy.json.JsonOutput.toJson(rows)
+            println "Resolved runtime AAR provenance entries: " + rows.size()
+        }
+    }
+}
