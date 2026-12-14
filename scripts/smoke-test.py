@@ -79,6 +79,7 @@ try:
     expect('Nessuna stazione',also_usb=True)
     tap('Impostazioni')
     expect('Modalità diurna')
+    expect('Offline • 0.2.0-dev')
     tap('Modalità diurna')
     expect('Modalità notturna')
     adb('shell','input','keyevent','4')

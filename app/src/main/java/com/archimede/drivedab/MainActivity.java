@@ -15,6 +15,7 @@ import java.util.*;
 
 public final class MainActivity extends Activity {
     private RadioEngine engine;
+    private G1Runtime sources;
     private LocalStore store;
     private boolean night, favoritesOnly, descending;
     private int screen;
@@ -27,12 +28,13 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);store=new LocalStore(this);night=store.isNight();
         if(b!=null){screen=b.getInt("screen");favoritesOnly=b.getBoolean("favorites");descending=b.getBoolean("descending");query=b.getString("query","");}
-        engine=new RadioEngine(new UsbTunerBackend(this),new Catalog(store),null,null,this::render);
+        sources=new G1Runtime(this);
+        engine=new RadioEngine(new UsbTunerBackend(this),new Catalog(store),null,null,()->{sources.observe(engine.state());render();});
         engine.start();
     }
     @Override protected void onResume(){super.onResume();if(engine!=null)engine.refresh();}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("screen",screen);b.putBoolean("favorites",favoritesOnly);b.putBoolean("descending",descending);b.putString("query",query);}
-    @Override protected void onDestroy(){if(engine!=null)engine.close();super.onDestroy();}
+    @Override protected void onDestroy(){if(engine!=null)engine.close();if(sources!=null)sources.close();super.onDestroy();}
     @Override public void onBackPressed(){if(screen!=0){screen=0;render();}else super.onBackPressed();}
     private int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
     private int scaled(float n){float w=getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density;return dp(n*Math.max(.90f,Math.min(w/360f,1.65f)));}
@@ -343,7 +345,11 @@ public final class MainActivity extends Activity {
         }
     }
     private void settings(){
-        LinearLayout c=card(body);add(text("IMPOSTAZIONI",20,fg,true),c);c.addView(button(night?"Modalità diurna":"Modalità notturna",true,()->{night=!night;store.setNight(night);render();}));usbStatus(c);c.addView(button("Aggiorna stato USB",true,engine::refresh));add(text("Offline • 0.1.2-dev",13,secondary,false),c);
+        LinearLayout c=card(body);add(text("IMPOSTAZIONI",20,fg,true),c);c.addView(button(night?"Modalità diurna":"Modalità notturna",true,()->{night=!night;store.setNight(night);render();}));usbStatus(c);c.addView(button("Aggiorna stato USB",true,engine::refresh));add(text("Offline • "+applicationVersion(),13,secondary,false),c);
+    }
+    private String applicationVersion(){
+        try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException e){return "—";}
     }
     private String stateLabel(TunerBackend.State s){switch(s){case HOST_UNAVAILABLE:return "Host assente";case DISCONNECTED:return "Non collegato";case PERMISSION_REQUIRED:return "Permesso richiesto";case PERMISSION_DENIED:return "Permesso negato";case UNSUPPORTED:return "Non supportato";case UNVERIFIED:return "Da verificare";case READY:return "Pronto";case SCANNING:return "Scansione";case PLAYING:return "In riproduzione";case SIGNAL_LOST:return "Segnale perso";default:return "Errore";}}
     /** Materiali GT ricostruiti proceduralmente: nessun pixel dimostrativo dei mockup. */
