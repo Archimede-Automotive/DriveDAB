@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
         fg=night?0xfff2f2f2:0xff17191c;secondary=night?0xffb5b8bc:0xff4a5056;base=night?0xff090b0d:0xfff0f1f3;metal=night?0xff292c30:0xffd9dce0;edge=night?0xffa4a8ac:0xff71767c;
         final boolean immersive=night&&screen==0;
         getWindow().setStatusBarColor(base);getWindow().setNavigationBarColor(base);
-        root=column();root.setBackground(immersive?new ColorDrawable(Color.BLACK):new CarbonDrawable(night,getResources().getDisplayMetrics().density));root.setPadding(immersive?0:dp(5),immersive?0:dp(3),immersive?0:dp(5),immersive?0:dp(4));
+        root=column();root.setBackground(immersive?new ColorDrawable(0xff101113):new CarbonDrawable(night,getResources().getDisplayMetrics().density));root.setPadding(immersive?0:dp(5),immersive?0:dp(3),immersive?0:dp(5),immersive?0:dp(4));
         root.setOnApplyWindowInsetsListener((v,insets)->{
             if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(immersive?WindowInsets.Type.displayCutout():WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding((immersive?0:dp(5))+i.left,(immersive?0:dp(3))+i.top,(immersive?0:dp(5))+i.right,(immersive?0:dp(4))+i.bottom);}
             return insets;
@@ -108,7 +108,7 @@ public final class MainActivity extends Activity {
         RadioMetadata m=engine.metadata();
         Station current=currentStation(m);
         // Original wordmark is static. A native accessible control preserves Home action.
-        unifiedButton(layout,"DriveDAB","DriveDAB, torna al player",true,false,()->go(0,false),10,1,206,47,14);
+        unifiedButton(layout,"DriveDAB","DriveDAB, torna al player",true,false,()->go(0,false),10,0,206,49,14);
         boolean ready=s.state()==TunerBackend.State.READY||s.state()==TunerBackend.State.PLAYING;
         boolean permission=s.state()==TunerBackend.State.PERMISSION_REQUIRED||s.state()==TunerBackend.State.PERMISSION_DENIED;
         if(permission){
@@ -128,53 +128,55 @@ public final class MainActivity extends Activity {
             image.setBackground(clip);image.setClipToOutline(true);
             layout.place(image,17,101,153,239,0);
         }else{
-            unifiedText(layout,"DAB+",20,143,150,178,25,true,secondary,Gravity.CENTER,1);
-            unifiedText(layout,"Nessuna immagine",20,179,150,197,11,false,secondary,Gravity.CENTER,1);
+            unifiedText(layout,"DAB+",20,142,150,176,23,true,secondary,Gravity.CENTER,1);
+            unifiedText(layout,"Nessuna immagine",20,179,150,199,11,false,secondary,Gravity.CENTER,1);
         }
-        unifiedText(layout,current==null?"Nessuna stazione":current.name(),171,95,348,124,20,true,fg,Gravity.CENTER_VERTICAL|Gravity.LEFT,1);
-        unifiedText(layout,"DAB+  |  Ensemble: "+(current==null?"—":current.ensemble()),171,125,349,142,10,false,secondary,Gravity.CENTER_VERTICAL|Gravity.LEFT,1);
-        unifiedText(layout,"Canale: —",171,144,349,166,13,true,fg,Gravity.CENTER_VERTICAL|Gravity.LEFT,1);
-        unifiedText(layout,"In onda ora:",171,175,349,191,10,false,secondary,Gravity.CENTER_VERTICAL|Gravity.LEFT,1);
+        unifiedText(layout,current==null?"Nessuna stazione":current.name(),171,95,349,124,18,true,fg,Gravity.CENTER_VERTICAL|Gravity.LEFT,1);
+        unifiedText(layout,"DAB+  |  Ensemble: "+(current==null?"—":current.ensemble()),171,125,349,142,11,false,secondary,Gravity.CENTER_VERTICAL|Gravity.LEFT,1);
+        unifiedText(layout,"Canale: —",171,144,349,166,12,true,fg,Gravity.CENTER_VERTICAL|Gravity.LEFT,1);
+        unifiedText(layout,"In onda ora:",171,175,349,191,11,false,secondary,Gravity.CENTER_VERTICAL|Gravity.LEFT,1);
         String dls=m!=null&&m.dls()!=null&&!m.dls().isEmpty()?m.dls():"Metadati non disponibili";
-        unifiedText(layout,dls,171,192,348,242,14,true,fg,Gravity.TOP|Gravity.LEFT,3);
+        unifiedText(layout,dls,171,192,349,242,13,true,fg,Gravity.TOP|Gravity.LEFT,3);
         // Real values only; no fabricated signal bars or signal level.
-        unifiedText(layout,"Segnale",16,270,146,283,11,true,fg,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
-        unifiedText(layout,m!=null&&m.cer()!=null?"CER "+m.cer():"—",16,284,146,296,11,true,secondary,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
-        unifiedText(layout,"Qualità (SNR)",178,270,294,283,11,true,fg,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
-        unifiedText(layout,m!=null&&m.snrDb()!=null?m.snrDb()+" dB":"—",295,270,343,283,11,true,fg,Gravity.RIGHT|Gravity.CENTER_VERTICAL,1);
-        unifiedRule(layout,161,270,162,294,0xff666a70);
-        unifiedRule(layout,15,298,345,299,0xff565a5e);
-        unifiedText(layout,"Servizio:",16,302,107,314,9,false,secondary,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
-        unifiedText(layout,current==null?"—":current.name(),16,314,107,330,10,true,fg,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
+        unifiedText(layout,"Segnale",17,269,149,282,10,true,secondary,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
+        unifiedText(layout,m!=null&&m.cer()!=null?"CER "+m.cer():"—",17,283,149,296,12,true,fg,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
+        unifiedText(layout,"Qualità (SNR)",176,269,291,282,10,true,secondary,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
+        unifiedText(layout,m!=null&&m.snrDb()!=null?m.snrDb()+" dB":"—",176,283,343,296,12,true,fg,Gravity.RIGHT|Gravity.CENTER_VERTICAL,1);
+        unifiedRule(layout,161,270,162,296,0xff505459);
+        unifiedRule(layout,16,299,344,300,0xff505459);
+        unifiedText(layout,"Servizio:",17,303,107,315,10,false,secondary,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
+        unifiedText(layout,current==null?"—":current.name(),17,315,107,330,11,true,fg,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
         unifiedRule(layout,108,302,109,330,0xff666a70);
-        unifiedText(layout,"Ensemble:",120,302,205,314,9,false,secondary,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
-        unifiedText(layout,current==null?"—":current.ensemble(),120,314,205,330,10,true,fg,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
+        unifiedText(layout,"Ensemble:",120,303,205,315,10,false,secondary,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
+        unifiedText(layout,current==null?"—":current.ensemble(),120,315,205,330,11,true,fg,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
         unifiedRule(layout,206,302,207,330,0xff666a70);
-        unifiedText(layout,"Bitrate:",219,302,342,314,9,false,secondary,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
-        unifiedText(layout,m!=null&&m.bitrateKbps()!=null?m.bitrateKbps()+" kbit/s":"—",219,314,342,330,10,true,fg,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
+        unifiedText(layout,"Bitrate:",219,303,343,315,10,false,secondary,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
+        unifiedText(layout,m!=null&&m.bitrateKbps()!=null?m.bitrateKbps()+" kbit/s":"—",219,315,343,330,11,true,fg,Gravity.LEFT|Gravity.CENTER_VERTICAL,1);
         // Existing radio capabilities are respected. Previous/next remain disabled
         // until supported by the real backend; no simulated tuning.
-        unifiedButton(layout,"Stazione precedente","Stazione precedente non disponibile",false,false,()->{},53,353,130,414,11);
+        unifiedButton(layout,"Stazione precedente","Stazione precedente non disponibile",false,false,()->{},53,353,130,415,11);
         boolean stop=s.supports(TunerBackend.Capability.STOP);
-        unifiedButton(layout,stop?"■":"▶",stop?"Arresta riproduzione":"Riproduzione non disponibile",stop,true,engine::stop,139,345,222,429,27);
-        unifiedButton(layout,"Stazione successiva","Stazione successiva non disponibile",false,false,()->{},229,353,307,414,11);
+        Button central=configureUnifiedButton(new UnifiedNightLayout.PlaybackButton(this,stop),layout,stop?"■":"▶",stop?"Arresta riproduzione":"Riproduzione non disponibile",stop,false,engine::stop,139,345,222,428,24);
+        central.setBackground(UnifiedNightLayout.controlBackground(true));
+        central.setActivated(s.state()==TunerBackend.State.PLAYING);
+        unifiedButton(layout,"Stazione successiva","Stazione successiva non disponibile",false,false,()->{},231,353,308,415,11);
         boolean favoriteSelected=false;
         if(current!=null){for(Station favorite:engine.catalog().favorites())if(favorite.key().equals(current.key())){favoriteSelected=true;break;}}
-        Button heart=unifiedButton(layout,"Preferiti","Preferiti",true,false,()->{if(current!=null){if(engine.catalog().toggleFavorite(current.key()))render();}else go(1,true);},7,430,174,469,12);
+        Button heart=unifiedButton(layout,"Preferiti","Preferiti",true,false,()->{if(current!=null){if(engine.catalog().toggleFavorite(current.key()))render();}else go(1,true);},7,428,174,476,12);
         heart.setSelected(favoriteSelected);
-        unifiedButton(layout,"Scansione","Scansione",s.supports(TunerBackend.Capability.SCAN),false,engine::scan,187,430,354,469,12);
+        unifiedButton(layout,"Scansione","Scansione",s.supports(TunerBackend.Capability.SCAN),false,engine::scan,187,428,354,476,12);
         List<Station> favorites=engine.catalog().favorites();
-        int[][] boxes={{9,495,76,559},{80,495,145,559},{150,495,214,559},{219,495,283,559},{289,495,355,559}};
+        int[][] boxes={{9,495,75,559},{79,495,145,559},{149,495,215,559},{219,495,285,559},{289,495,355,559}};
         for(int i=0;i<5;i++){
             final Station favorite=i<favorites.size()?favorites.get(i):null;
             int[] box=boxes[i];
             Button slot=unifiedButton(layout,favorite==null?"—":favorite.name(),favorite==null?"Slot preferito vuoto "+(i+1):favorite.name(),favorite!=null&&s.supports(TunerBackend.Capability.TUNE),true,()->{if(favorite!=null)engine.tune(favorite);},box[0],box[1],box[2],box[3],11);
             slot.setMaxLines(2);slot.setSelected(favorite!=null&&current!=null&&favorite.key().equals(current.key()));
         }
-        unifiedButton(layout,"Elenco stazioni","Elenco stazioni",true,false,()->go(1,false),5,575,96,637,10);
-        unifiedButton(layout,"Preferiti","Preferiti",true,false,()->go(1,true),97,575,180,637,10);
-        unifiedButton(layout,"Scansione","Scansione",s.supports(TunerBackend.Capability.SCAN),false,()->{go(1,false);engine.scan();},181,575,263,637,10);
-        unifiedButton(layout,"Impostazioni","Impostazioni",true,false,()->go(2,false),264,575,355,637,10);
+        unifiedButton(layout,"Elenco stazioni","Elenco stazioni",true,false,()->go(1,false),5,574,96,639,10);
+        unifiedButton(layout,"Preferiti","Preferiti",true,false,()->go(1,true),97,574,180,639,10);
+        unifiedButton(layout,"Scansione","Scansione",s.supports(TunerBackend.Capability.SCAN),false,()->{go(1,false);engine.scan();},181,574,263,639,10);
+        unifiedButton(layout,"Impostazioni","Impostazioni",true,false,()->go(2,false),264,574,355,639,10);
     }
     private Bitmap unifiedArtwork(RadioMetadata m){
         byte[] slide=m==null?null:m.slideshow();
@@ -189,6 +191,7 @@ public final class MainActivity extends Activity {
     }
     private void unifiedText(UnifiedNightLayout layout,String value,int x0,int y0,int x1,int y1,int size,boolean bold,int color,int gravity,int maxLines){
         TextView t=text(value,size,color,bold);
+        t.setTypeface(Typeface.create("sans-serif-condensed",bold?Typeface.BOLD:Typeface.NORMAL));
         t.setGravity(gravity);t.setIncludeFontPadding(false);t.setMaxLines(maxLines);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         layout.place(t,x0,y0,x1,y1,size);
@@ -198,12 +201,14 @@ public final class MainActivity extends Activity {
         layout.place(v,x0,y0,x1,y1,0);
     }
     private Button unifiedButton(UnifiedNightLayout layout,String label,String desc,boolean enabled,boolean visible,Runnable action,int x0,int y0,int x1,int y1,int size){
-        Button b=new Button(this);
+        return configureUnifiedButton(new Button(this),layout,label,desc,enabled,visible,action,x0,y0,x1,y1,size);
+    }
+    private Button configureUnifiedButton(Button b,UnifiedNightLayout layout,String label,String desc,boolean enabled,boolean visible,Runnable action,int x0,int y0,int x1,int y1,int size){
         b.setText(label);b.setContentDescription(desc);b.setAllCaps(false);
         b.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));
         b.setTextColor(visible?(enabled?fg:secondary):Color.TRANSPARENT);
         b.setIncludeFontPadding(false);b.setMaxLines(2);b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        b.setGravity(Gravity.CENTER);b.setPadding(dp(2),dp(1),dp(2),dp(1));
+        b.setGravity(Gravity.CENTER);b.setPadding(0,0,0,0);
         b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);
         b.setElevation(0);b.setStateListAnimator(null);
         b.setBackground(UnifiedNightLayout.controlBackground());

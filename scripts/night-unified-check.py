@@ -40,6 +40,25 @@ def verify(w,h):
         assert rect[1]>=slots[0][3] and 0<=rect[0]<rect[2]<=w and rect[1]<rect[3]<=h,label
         dock.append(rect)
     assert all(a[2]<=b[0] for a,b in zip(dock,dock[1:])), 'Overlapping dock'
+    # A tall portrait must use the available height, not letterbox the old canvas.
+    def node(desc):
+        matches=[n for n in ns if n.get('package')==PACKAGE and n.get('content-desc')==desc]
+        assert len(matches)==1, 'Missing or duplicate accessible control: '+desc
+        return matches[0]
+    header=bounds(node('DriveDAB, torna al player'))
+    assert header[1]<=h*.06 and min(r[3] for r in dock)>=h*.94, 'Vertical letterbox or clipped dock'
+    left=node('Stazione precedente non disponibile')
+    right=node('Stazione successiva non disponibile')
+    center=node('Riproduzione non disponibile')
+    a,b,c=bounds(left),bounds(right),bounds(center)
+    assert a[1:4:2]==b[1:4:2], 'Previous/next vertical alignment'
+    assert abs((a[2]-a[0])-(b[2]-b[0]))<=1, 'Previous/next width'
+    assert abs(a[0]+a[2]+b[0]+b[2]-2*(c[0]+c[2]))<=4, 'Playback symmetry'
+    assert abs((c[2]-c[0])-(c[3]-c[1]))<=2, 'Circular control distorted'
+    assert a[2]<=c[0] and c[2]<=b[0], 'Playback touch areas overlap'
+    assert all(n.get('enabled')=='false' for n in (left,right,center)), 'Unsupported tuner controls enabled'
+    assert max(r[2]-r[0] for r in slots)-min(r[2]-r[0] for r in slots)<=2, 'Unequal favorite touch widths'
+    assert all(node('Slot preferito vuoto '+str(i)).get('enabled')=='false' for i in range(1,6)), 'Empty favorite enabled'
     assert not any(any(demo in n.get('text','') for demo in ('Radio GT Italia','GT Drive Show','Archimede DAB','DATI DIMOSTRATIVI','128 kbit/s','26 dB')) for n in ns)
     assert adb('shell','pidof',PACKAGE)
     assert PACKAGE not in adb('logcat','-d','-b','crash')

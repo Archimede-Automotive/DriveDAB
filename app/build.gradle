@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.archimede.drivedab'
  compileSdk 35
- defaultConfig { applicationId 'com.archimede.drivedab'; minSdk 26; targetSdk 35; versionCode 5; versionName '0.1.4-dev' }
+ defaultConfig { applicationId 'com.archimede.drivedab'; minSdk 26; targetSdk 35; versionCode 6; versionName '0.1.5-dev' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies { implementation project(':radio'); implementation project(':usb'); testImplementation 'junit:junit:4.13.2' }
@@ -14,6 +14,7 @@ def unifiedResources=file("$buildDir/generated/dabUnified/res")
 android.sourceSets.main.res.srcDir(unifiedResources)
 def prepareUnifiedSkin=tasks.register('prepareUnifiedSkin') {
     inputs.dir(unifiedPackage)
+    inputs.file(rootProject.file('scripts/RefineUnifiedSkin.java'))
     outputs.dir(unifiedResources)
     doLast {
         def index=new groovy.json.JsonSlurper().parse(new File(unifiedPackage,'index.json'))
@@ -28,8 +29,17 @@ def prepareUnifiedSkin=tasks.register('prepareUnifiedSkin') {
         project.delete(unifiedResources)
         def output=new File(unifiedResources,'drawable-nodpi')
         output.mkdirs()
-        new File(output,'dab_unified_night.png').bytes=png
-        logger.lifecycle('Verified single original-derived 941x1672 PNG')
+        def baseline=new File(temporaryDir,'baseline-0.1.4.png')
+        baseline.parentFile.mkdirs()
+        baseline.bytes=png
+        def refined=new File(output,'dab_unified_night.png')
+        project.exec {
+            commandLine new File(System.getProperty('java.home'),'bin/java').absolutePath,
+                '-Djava.awt.headless=true',rootProject.file('scripts/RefineUnifiedSkin.java').absolutePath,
+                baseline.absolutePath,refined.absolutePath
+        }
+        if(!refined.isFile() || refined.length()==0) throw new GradleException('Missing refined unified PNG')
+        logger.lifecycle('Verified pinned 0.1.4 baseline and generated one refined 941x1672 PNG')
     }
 }
 tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn(prepareUnifiedSkin) }

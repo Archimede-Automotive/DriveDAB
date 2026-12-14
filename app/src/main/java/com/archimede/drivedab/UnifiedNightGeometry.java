@@ -1,0 +1,44 @@
+package com.archimede.drivedab;
+
+/** Source-space mapping shared by raster and Android children. Never stretch a control. */
+final class UnifiedNightGeometry {
+    static final int WIDTH=941, HEIGHT=1672;
+    // Unoccupied inter-section intervals: after USB, hero, telemetry and presets.
+    // These are the only places where additional vertical material is allowed.
+    static final float[] GAP_START={79f,255f,338f,560f};
+    static final float[] GAP_END={81f,260f,344f,573f};
+    static final float[] WEIGHT={.13f,.27f,.27f,.33f};
+    final int[] starts=new int[GAP_START.length], ends=new int[GAP_START.length];
+    final float[] extras=new float[GAP_START.length];
+    final float scale, left, right, extraHeight;
+    final int viewportWidth,viewportHeight;
+    UnifiedNightGeometry(int w,int h){
+        viewportWidth=Math.max(0,w);viewportHeight=Math.max(0,h);
+        scale=Math.min(viewportWidth/(float)WIDTH,viewportHeight/(float)HEIGHT);
+        left=(viewportWidth-WIDTH*scale)/2f;right=left+WIDTH*scale;
+        extraHeight=Math.max(0,viewportHeight-HEIGHT*scale);
+        float allocated=0;
+        for(int i=0;i<starts.length;i++){
+            starts[i]=Math.round(GAP_START[i]*HEIGHT/640f);
+            ends[i]=Math.round(GAP_END[i]*HEIGHT/640f);
+            extras[i]=i==starts.length-1?Math.max(0,extraHeight-allocated):extraHeight*WEIGHT[i];
+            allocated+=extras[i];
+        }
+    }
+    float sourceY(float y){
+        float out=y*scale;
+        for(int i=0;i<starts.length;i++){
+            if(y>=ends[i])out+=extras[i];
+            else if(y>starts[i])out+=extras[i]*(y-starts[i])/(ends[i]-starts[i]);
+        }
+        return out;
+    }
+    int x(float reference){return Math.round(left+reference*WIDTH/360f*scale);}
+    int y(float reference){return Math.round(sourceY(reference*HEIGHT/640f));}
+    float font(float reference){return reference*WIDTH/360f*scale;}
+    boolean crossesExpansion(float a,float b){
+        float start=a*HEIGHT/640f,end=b*HEIGHT/640f;
+        for(int i=0;i<starts.length;i++)if(start<ends[i]&&end>starts[i])return true;
+        return false;
+    }
+}
