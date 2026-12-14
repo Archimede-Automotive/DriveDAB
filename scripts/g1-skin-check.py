@@ -27,6 +27,7 @@ def dependency_sources(manifest):
         path=Path(row["path"]).resolve()
         cache=Path.home()/".gradle/caches/modules-2/files-2.1"/group/name/version
         assert path.is_relative_to(cache.resolve()) and path.suffix==".aar","Unexpected AAR provenance path"
+        assert hashlib.sha256(path.read_bytes()).hexdigest()==row["sha256"],"Resolved AAR hash changed"
         with zipfile.ZipFile(path) as a:
             for n in rasters(a):
                 out.setdefault(resource_key(n),[]).append((path,n,group+":"+name+":"+version))
