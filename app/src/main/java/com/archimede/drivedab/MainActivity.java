@@ -77,7 +77,23 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(base);getWindow().setNavigationBarColor(base);
         root=column();root.setBackground(immersive?new ColorDrawable(0xff101113):new CarbonDrawable(night,getResources().getDisplayMetrics().density));root.setPadding(immersive?0:dp(5),immersive?0:dp(3),immersive?0:dp(5),immersive?0:dp(4));
         root.setOnApplyWindowInsetsListener((v,insets)->{
-            if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(immersive?WindowInsets.Type.displayCutout():WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding((immersive?0:dp(5))+i.left,(immersive?0:dp(3))+i.top,(immersive?0:dp(5))+i.right,(immersive?0:dp(4))+i.bottom);}
+            if(Build.VERSION.SDK_INT>=30){
+                android.graphics.Insets i=insets.getInsets(immersive?WindowInsets.Type.displayCutout():WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                int top=i.top;
+                if(immersive&&i.top>0&&insets.getDisplayCutout()!=null){
+                    DisplayCutout cutout=insets.getDisplayCutout();
+                    int physical=0;boolean known=false;
+                    // Accept only top-edge bounds fully inside the reported safe margin.
+                    // Ambiguous or absent geometry leaves the existing padding intact.
+                    for(android.graphics.Rect bound:cutout.getBoundingRects()){
+                        if(bound.isEmpty()||bound.top<0||bound.top>=i.top)continue;
+                        if(bound.bottom>i.top){known=false;physical=0;break;}
+                        physical=Math.max(physical,bound.bottom);known=true;
+                    }
+                    top=UnifiedNightGeometry.safeTop(i.top,physical,cutout.getWaterfallInsets().top,known);
+                }
+                v.setPadding((immersive?0:dp(5))+i.left,(immersive?0:dp(3))+top,(immersive?0:dp(5))+i.right,(immersive?0:dp(4))+i.bottom);
+            }
             return insets;
         });
         setContentView(root);

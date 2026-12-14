@@ -8,7 +8,7 @@ final class UnifiedNightGeometry {
     // These are the only places where additional vertical material is allowed.
     static final float[] GAP_START={79f,255f,338f,476f,490f,560f};
     static final float[] GAP_END={81f,260f,344f,477f,494f,573f};
-    static final float[] WEIGHT={0f,.27f,.27f,.19f,.16f,.11f};
+    static final float[] WEIGHT={0f,.15f,.34f,.34f,.06f,.11f};
     final int[] starts=new int[GAP_START.length], ends=new int[GAP_START.length];
     final float[] extras=new float[GAP_START.length];
     final float scale, left, right, extraHeight;
@@ -25,6 +25,12 @@ final class UnifiedNightGeometry {
             extras[i]=i==starts.length-1?Math.max(0,extraHeight-allocated):extraHeight*WEIGHT[i];
             allocated+=extras[i];
         }
+    }
+    // Never use a reported top safety margin larger than the actual cutout
+    // when its bounds and waterfall inset are known. Unknown geometry stays safe.
+    static int safeTop(int reported,int physicalBottom,int waterfall,boolean known){
+        if(!known)return Math.max(0,reported);
+        return Math.max(Math.max(0,physicalBottom),Math.max(0,waterfall));
     }
     int insertion(int i){return (starts[i]+ends[i])/2;}
     float sourceY(float y){

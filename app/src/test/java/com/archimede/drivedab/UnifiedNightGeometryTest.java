@@ -25,7 +25,9 @@ public class UnifiedNightGeometryTest {
             UnifiedNightGeometry g=new UnifiedNightGeometry(size[0],size[1]);
             assertEquals(0,g.extras[0],.001);
             assertTrue(g.extras[g.extras.length-1]<=g.extraHeight*.111f+.001f);
-            for(float extra:g.extras)assertTrue(extra<=g.extraHeight*.271f+.001f);
+            for(float extra:g.extras)assertTrue(extra<=g.extraHeight*.341f+.001f);
+            assertTrue(g.extras[1]<=g.extraHeight*.151f+.001f);
+            assertTrue(g.extras[4]<=g.extraHeight*.061f+.001f);
             float sum=0;
             for(float extra:g.extras)sum+=extra;
             assertEquals(g.extraHeight,sum,.05);
@@ -35,6 +37,12 @@ public class UnifiedNightGeometryTest {
                 assertEquals(g.scale+inserted,g.sourceY(y)-g.sourceY(y-1),.01);
             }
         }
+    }
+    @Test public void topInsetOnlyShrinksWithKnownSafePhysicalBounds(){
+        assertEquals(38,UnifiedNightGeometry.safeTop(54,38,0,true));
+        assertEquals(44,UnifiedNightGeometry.safeTop(54,38,44,true));
+        assertEquals(54,UnifiedNightGeometry.safeTop(54,0,0,false));
+        assertEquals(54,UnifiedNightGeometry.safeTop(54,54,0,true));
     }
     @Test public void protectedComponentsKeepUniformScaleAndSymmetry(){
         for(int[] size:new int[][]{{720,1280},{720,1600},{1080,2400}}){
