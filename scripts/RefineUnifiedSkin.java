@@ -127,10 +127,69 @@ public class RefineUnifiedSkin {
             centerBand("dock-label-"+(i+1),l+3,607,r-3,628,l+5,609,r-5,625,cx,617,false);
         }
     }
+    // Only the observed red residue on the right cover rim is authorized here.
+    private void cleanCoverRightEdge(){
+        int count=0;
+        for(int yy=y(97);yy<y(243);yy++)for(int xx=x(151.5);xx<x(159);xx++){
+            int p=out.getRGB(xx,yy);
+            if(r(p)>Math.max(g(p),b(p))+8){
+                int v=lum(p);put(xx,yy,rgb(v,v,v));count++;
+            }
+        }
+        if(count>2000)throw new IllegalStateException("Cover correction is not local: "+count);
+        for(int yy=y(97);yy<y(243);yy++)for(int xx=x(151.5);xx<x(159);xx++){
+            int p=out.getRGB(xx,yy);
+            if(r(p)>Math.max(g(p),b(p))+8)throw new IllegalStateException("Residual red edge pixel");
+        }
+        System.out.println("Cover red residue: "+count+" pixels neutralized; luminance/geometry preserved");
+    }
+    private static int distance(int a,int b){
+        return Math.abs(r(a)-r(b))+Math.abs(g(a)-g(b))+Math.abs(b(a)-b(b));
+    }
+    // Search only the clean diagonal carbon flank to the left/right of playback,
+    // away from all chrome, ring, icons, labels, borders and illumination.
+    // Reject chromatic, bright, flat or conspicuously mismatched candidates.
+    private void selectCarbon(File xml)throws Exception{
+        int[] best=null;double bestScore=Double.POSITIVE_INFINITY,bestSeam=0,bestSd=0;
+        int[][] regions={{x(12),y(352),x(45),y(419)},{x(315),y(352),x(348),y(419)}};
+        for(int[] region:regions)for(int size:new int[]{48,56,64,72,80}){
+            for(int yy=region[1];yy+size<=region[3];yy+=4)for(int xx=region[0];xx+size<=region[2];xx+=4){
+                int[] p=out.getRGB(xx,yy,size,size,null,0,size);
+                int max=0,min=255;double sum=0,sq=0;boolean safe=true;
+                for(int c:p){
+                    int v=lum(c);int chroma=Math.max(r(c),Math.max(g(c),b(c)))-Math.min(r(c),Math.min(g(c),b(c)));
+                    if(v>100||chroma>25||r(c)>Math.max(g(c),b(c))+9){safe=false;break;}
+                    max=Math.max(max,v);min=Math.min(min,v);sum+=v;sq+=v*v;
+                }
+                if(!safe)continue;
+                double mean=sum/p.length,sd=Math.sqrt(Math.max(0,sq/p.length-mean*mean));
+                if(mean<5||mean>65||sd<1.6||sd>24||max-min<7)continue;
+                double seam=0,local=0;
+                for(int i=0;i<size;i++){
+                    seam+=distance(p[i*size],p[i*size+size-1])+distance(p[i],p[(size-1)*size+i]);
+                    local+=distance(p[i*size],p[i*size+1])+distance(p[i*size+size-2],p[i*size+size-1]);
+                    local+=distance(p[i],p[size+i])+distance(p[(size-2)*size+i],p[(size-1)*size+i]);
+                }
+                seam/=6.0*size;local/=12.0*size;
+                if(seam>12||seam>Math.max(3,local*2.5))continue;
+                double score=seam+Math.max(0,seam-local)*.5+48.0/size-sd*.05;
+                if(score<bestScore){bestScore=score;best=new int[]{xx,yy,size,size};bestSeam=seam;bestSd=sd;}
+            }
+        }
+        if(best==null)throw new IllegalStateException("No verified clean carbon sample; refusing decorated or flat fallback");
+        xml.getParentFile().mkdirs();
+        String data="<resources><integer-array name=\"dab_carbon_sample\">";
+        for(int v:best)data+="<item>"+v+"</item>";
+        data+="</integer-array></resources>";
+        java.nio.file.Files.writeString(xml.toPath(),data);
+        System.out.println("Clean carbon donor "+Arrays.toString(best)+"; seam mean="+bestSeam+"; contrast sd="+bestSd+"; no bright/chromatic/decorative pixels accepted");
+    }
     public static void main(String[] args)throws Exception{
         BufferedImage src=ImageIO.read(new File(args[0]));
         if(src==null||src.getWidth()!=W||src.getHeight()!=H)throw new IllegalStateException("Pinned skin dimensions");
         RefineUnifiedSkin s=new RefineUnifiedSkin(src);s.refine();
+        s.cleanCoverRightEdge();
+        s.selectCarbon(new File(args[2]));
         if(s.changed.cardinality()>W*H*.035)throw new IllegalStateException("Excessive modification of frozen baseline: "+s.changed.cardinality());
         for(int yy=0;yy<H;yy++)for(int xx=0;xx<W;xx++)
             if(!s.changed.get(yy*W+xx)&&(src.getRGB(xx,yy)&0xffffff)!=(s.out.getRGB(xx,yy)&0xffffff))

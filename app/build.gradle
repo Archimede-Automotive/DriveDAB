@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.archimede.drivedab'
  compileSdk 35
- defaultConfig { applicationId 'com.archimede.drivedab'; minSdk 26; targetSdk 35; versionCode 6; versionName '0.1.5-dev' }
+ defaultConfig { applicationId 'com.archimede.drivedab'; minSdk 26; targetSdk 35; versionCode 7; versionName '0.1.6-dev' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies { implementation project(':radio'); implementation project(':usb'); testImplementation 'junit:junit:4.13.2' }
@@ -36,7 +36,7 @@ def prepareUnifiedSkin=tasks.register('prepareUnifiedSkin') {
         project.exec {
             commandLine new File(System.getProperty('java.home'),'bin/java').absolutePath,
                 '-Djava.awt.headless=true',rootProject.file('scripts/RefineUnifiedSkin.java').absolutePath,
-                baseline.absolutePath,refined.absolutePath
+                baseline.absolutePath,refined.absolutePath,new File(unifiedResources,'values/dab_carbon_sample.xml').absolutePath
         }
         if(!refined.isFile() || refined.length()==0) throw new GradleException('Missing refined unified PNG')
         logger.lifecycle('Verified pinned 0.1.4 baseline and generated one refined 941x1672 PNG')

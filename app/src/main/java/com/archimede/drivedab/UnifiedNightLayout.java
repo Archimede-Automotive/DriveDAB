@@ -13,6 +13,7 @@ import android.widget.TextView;
 /** One raster, with extra height inserted exclusively in unoccupied source intervals. */
 final class UnifiedNightLayout extends ViewGroup {
     private final Bitmap skin;
+    private final CleanCarbon carbon;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect sourceRect=new Rect();
     private final RectF targetRect=new RectF();
@@ -24,7 +25,7 @@ final class UnifiedNightLayout extends ViewGroup {
         }
     }
     UnifiedNightLayout(Context context,Bitmap skin){
-        super(context);this.skin=skin;setWillNotDraw(false);setBackgroundColor(0xff101113);
+        super(context);this.skin=skin;this.carbon=new CleanCarbon(context,skin);setWillNotDraw(false);
         setClipChildren(true);setClipToPadding(true);
     }
     void place(View child,float l,float t,float r,float b,float font){
@@ -53,46 +54,28 @@ final class UnifiedNightLayout extends ViewGroup {
             child.layout(geometry.x(p.l),geometry.y(p.t),geometry.x(p.r),geometry.y(p.b));
         }
     }
-    private void band(Canvas canvas,int a,int b,float top,float bottom,boolean reflect){
+    private void band(Canvas canvas,int a,int b,float top,float bottom){
         if(b<=a||bottom<=top)return;
         sourceRect.set(0,a,skin.getWidth(),b);
         targetRect.set(geometry.left,top,geometry.right,bottom);
-        if(reflect){
-            int save=canvas.save();canvas.scale(1f,-1f,0f,(top+bottom)/2f);
-            canvas.drawBitmap(skin,sourceRect,targetRect,paint);canvas.restoreToCount(save);
-        }else canvas.drawBitmap(skin,sourceRect,targetRect,paint);
-    }
-    private void expandedGap(Canvas canvas,int a,int b,float top,float bottom){
-        float natural=(b-a)*geometry.scale;
-        if(natural<=0)return;
-        if(bottom-top-natural<.01f){band(canvas,a,b,top,bottom,false);return;}
-        // Original material at its original uniform scale, continued only in the
-        // new negative space. Both boundary edges stay anchored to the source.
-        // No independent drawable, resampling of controls, or global carbon tile.
-        float middle=(top+bottom)/2f;
-        int save=canvas.save();canvas.clipRect(geometry.left,top,geometry.right,middle);
-        for(int n=0;top+n*natural<middle;n++)
-            band(canvas,a,b,top+n*natural,top+(n+1)*natural,(n&1)!=0);
-        canvas.restoreToCount(save);
-        save=canvas.save();canvas.clipRect(geometry.left,middle,geometry.right,bottom);
-        for(int n=0;bottom-n*natural>middle;n++)
-            band(canvas,a,b,bottom-(n+1)*natural,bottom-n*natural,(n&1)!=0);
-        canvas.restoreToCount(save);
+        canvas.drawBitmap(skin,sourceRect,targetRect,paint);
     }
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);
         if(geometry==null||geometry.scale<=0)return;
-        if(geometry.extraHeight<.01f){
-            band(canvas,0,skin.getHeight(),0,skin.getHeight()*geometry.scale,false);return;
-        }
+        // Only the uncovered areas reveal the verified carbon sample. Every
+        // source scanline is drawn exactly once; no decorative band is repeated.
+        carbon.draw(canvas,0,0,getWidth(),getHeight(),geometry.scale);
         int last=0;
         for(int i=0;i<geometry.starts.length;i++){
-            int a=geometry.starts[i],b=geometry.ends[i];
-            band(canvas,last,a,geometry.sourceY(last),geometry.sourceY(a),false);
-            expandedGap(canvas,a,b,geometry.sourceY(a),geometry.sourceY(b));
-            last=b;
+            if(geometry.extras[i]<=0f)continue;
+            int split=geometry.insertion(i);
+            float after=geometry.sourceY(split);
+            float before=after-geometry.extras[i];
+            band(canvas,last,split,geometry.sourceY(last),before);
+            last=split;
         }
-        band(canvas,last,skin.getHeight(),geometry.sourceY(last),geometry.sourceY(skin.getHeight()),false);
+        band(canvas,last,skin.getHeight(),geometry.sourceY(last),geometry.sourceY(skin.getHeight()));
     }
     static Drawable controlBackground(){return controlBackground(false);}
     static Drawable controlBackground(boolean circular){

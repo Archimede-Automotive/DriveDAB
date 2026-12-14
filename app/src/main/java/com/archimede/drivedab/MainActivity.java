@@ -102,6 +102,8 @@ public final class MainActivity extends Activity {
             if(unifiedSkin==null||unifiedSkin.getWidth()!=941||unifiedSkin.getHeight()!=1672)
                 throw new IllegalStateException("Pinned unified skin invalid");
         }
+        // Paint safe-cutout padding with the same clean material; keep controls inside insets.
+        root.setBackground(new CleanCarbon(this,unifiedSkin).background());
         UnifiedNightLayout layout=new UnifiedNightLayout(this,unifiedSkin);
         root.addView(layout,new LinearLayout.LayoutParams(-1,-1));
         TunerBackend.Snapshot s=engine.state();

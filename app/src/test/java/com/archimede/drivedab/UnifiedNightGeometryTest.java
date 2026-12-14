@@ -20,10 +20,25 @@ public class UnifiedNightGeometryTest {
             }
         }
     }
+    @Test public void additionalSpaceNeverStretchesOrRepeatsSourceRows(){
+        for(int[] size:new int[][]{{720,1280},{720,1600},{1080,2400},{600,1024},{800,1280}}){
+            UnifiedNightGeometry g=new UnifiedNightGeometry(size[0],size[1]);
+            assertEquals(0,g.extras[0],.001);
+            assertTrue(g.extras[g.extras.length-1]<=g.extraHeight*.121f+.001f);
+            float sum=0;
+            for(float extra:g.extras)sum+=extra;
+            assertEquals(g.extraHeight,sum,.05);
+            for(int y=1;y<=UnifiedNightGeometry.HEIGHT;y++){
+                float inserted=0;
+                for(int i=0;i<g.starts.length;i++)if(y==g.insertion(i))inserted+=g.extras[i];
+                assertEquals(g.scale+inserted,g.sourceY(y)-g.sourceY(y-1),.01);
+            }
+        }
+    }
     @Test public void protectedComponentsKeepUniformScaleAndSymmetry(){
         for(int[] size:new int[][]{{720,1280},{720,1600},{1080,2400}}){
             UnifiedNightGeometry g=new UnifiedNightGeometry(size[0],size[1]);
-            for(float[] section:new float[][]{{0,78},{82,254},{261,337},{345,428},{428,476},{495,559},{574,639}})
+            for(float[] section:new float[][]{{0,78},{82,254},{261,337},{345,428},{428,476},{477,489},{495,559},{574,639}})
                 assertFalse(g.crossesExpansion(section[0],section[1]));
             assertEquals(g.x(222)-g.x(139),g.y(428)-g.y(345),2);
             assertEquals(g.x(130)-g.x(53),g.x(308)-g.x(231),1);
