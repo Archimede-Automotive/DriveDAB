@@ -8,7 +8,7 @@ permissions:
 jobs:
   publish:
     if: >-
-      github.event.before == 'c9d5c6ba746091a6f21cecb628fa13c5a367a0a3' && github.event.head_commit.message == 'release: authorize signed 0.1.4-dev unified skin prerelease'
+      github.event.before == 'c31472cb573dad233168a8940b663058b0a3c4cb' && github.event.head_commit.message == 'release: retry signed 0.1.4-dev after emulator launcher ANR'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,17 +33,17 @@ jobs:
       - name: Verify authorized source and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == c9d5c6ba746091a6f21cecb628fa13c5a367a0a3 ]]
+          [[ "$(git rev-parse HEAD^)" == c31472cb573dad233168a8940b663058b0a3c4cb ]]
           while IFS= read -r path; do
             case "$path" in
-              .github/workflows/signed-prerelease.yml|app/build.gradle|app/src/main/java/com/archimede/drivedab/MainActivity.java|app/src/main/java/com/archimede/drivedab/NightSkin.java|app/src/main/java/com/archimede/drivedab/UnifiedNightLayout.java|scripts/night-v2-check.py|scripts/night-unified-check.py|graphics/dab-v2/*|graphics/dab-unified/*) ;;
+              .github/workflows/signed-prerelease.yml|app/build.gradle|app/src/main/java/com/archimede/drivedab/MainActivity.java|app/src/main/java/com/archimede/drivedab/NightSkin.java|app/src/main/java/com/archimede/drivedab/UnifiedNightLayout.java|scripts/night-v2-check.py|scripts/night-unified-check.py|scripts/emulator_focus.py|graphics/dab-v2/*|graphics/dab-unified/*) ;;
               *) echo "::error::Unexpected changed file: $path"; exit 1;;
             esac
           done < <(git diff --name-only HEAD^ HEAD)
           grep -F "versionName '0.1.4-dev'" app/build.gradle
           gradle --no-daemon :radio:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
       - name: Validate Python smoke test syntax
-        run: python3 -m py_compile scripts/smoke-test.py scripts/night-unified-check.py
+        run: python3 -m py_compile scripts/smoke-test.py scripts/night-unified-check.py scripts/emulator_focus.py
       - name: Sign and verify APK
         env:
           KEYSTORE_B64: ${{ secrets.DRIVEDAB_KEYSTORE_BASE64 }}
@@ -92,11 +92,14 @@ jobs:
           script: |
             adb shell wm size 720x1280
             adb shell wm density 320
+            adb shell wm size | grep -Fx 'Override size: 720x1280'
+            adb shell wm density | grep -Fx 'Override density: 320'
             mkdir -p "$RUNNER_TEMP/previous"
             gh release download v0.1.3-dev --repo "$GITHUB_REPOSITORY" --pattern 'DriveDAB-0.1.3-dev-test.apk' --dir "$RUNNER_TEMP/previous"
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/previous/DriveDAB-0.1.3-dev-test.apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: d9022445af445021277c94e90bbd96d1091ca28a09350a3cab0b473e2088e666'
             adb install -r "$RUNNER_TEMP/previous/DriveDAB-0.1.3-dev-test.apk"
             adb shell am start -W -n com.archimede.drivedab/.MainActivity
+            python3 scripts/emulator_focus.py
             adb shell "run-as com.archimede.drivedab sh -c 'mkdir -p files && echo dab_upgrade_preserved > files/upgrade_marker'"
             adb shell am force-stop com.archimede.drivedab
             adb install -r DriveDAB-0.1.4-dev-test.apk
@@ -104,6 +107,7 @@ jobs:
             adb shell dumpsys package com.archimede.drivedab | grep -F 'versionCode=5'
             adb logcat -c
             adb shell am start -W -n com.archimede.drivedab/.MainActivity
+            python3 scripts/emulator_focus.py
             python3 scripts/smoke-test.py
             python3 scripts/night-unified-check.py
       - name: Publish and verify prerelease

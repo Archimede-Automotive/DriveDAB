@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Functional geometry check without simulated radio or visual-approval claims."""
 import subprocess,time,re,xml.etree.ElementTree as ET
+from emulator_focus import ensure_app_focus
 PACKAGE='com.archimede.drivedab'
 def adb(*args):
     return subprocess.check_output(['adb',*args],text=True,timeout=40).strip()
@@ -19,6 +20,7 @@ def verify(w,h):
     adb('shell','wm','size',f'{w}x{h}')
     adb('shell','am','force-stop',PACKAGE)
     print(adb('shell','am','start','-W','-n',PACKAGE+'/.MainActivity'),flush=True)
+    ensure_app_focus()
     time.sleep(2)
     ns=tree()
     slots=[]
