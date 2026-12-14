@@ -8,7 +8,7 @@ permissions:
 jobs:
   publish:
     if: >-
-      github.event.before == 'a639ca5665efdbfdec13bd51c915e6ce2d6d7dc0' && github.event.head_commit.message == 'release: retry signed 0.1.5-dev with narrow glyph masks'
+      github.event.before == 'a43c422a3d6826fc96af441cb15d27c90fb23a5a' && github.event.head_commit.message == 'release: retry signed 0.1.5-dev with fresh UI hierarchy'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,10 +33,10 @@ jobs:
       - name: Verify authorized source and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == a639ca5665efdbfdec13bd51c915e6ce2d6d7dc0 ]]
+          [[ "$(git rev-parse HEAD^)" == a43c422a3d6826fc96af441cb15d27c90fb23a5a ]]
           while IFS= read -r path; do
             case "$path" in
-              .github/workflows/signed-prerelease.yml|app/build.gradle|app/src/main/java/com/archimede/drivedab/MainActivity.java|app/src/main/java/com/archimede/drivedab/NightSkin.java|app/src/main/java/com/archimede/drivedab/UnifiedNightLayout.java|app/src/main/java/com/archimede/drivedab/UnifiedNightGeometry.java|app/src/test/java/com/archimede/drivedab/UnifiedNightGeometryTest.java|scripts/RefineUnifiedSkin.java|scripts/night-v2-check.py|scripts/night-unified-check.py|scripts/emulator_focus.py|graphics/dab-v2/*|graphics/dab-unified/*) ;;
+              .github/workflows/signed-prerelease.yml|app/build.gradle|app/src/main/java/com/archimede/drivedab/MainActivity.java|app/src/main/java/com/archimede/drivedab/NightSkin.java|app/src/main/java/com/archimede/drivedab/UnifiedNightLayout.java|app/src/main/java/com/archimede/drivedab/UnifiedNightGeometry.java|app/src/test/java/com/archimede/drivedab/UnifiedNightGeometryTest.java|scripts/RefineUnifiedSkin.java|scripts/night-v2-check.py|scripts/night-unified-check.py|scripts/smoke-test.py|scripts/emulator_focus.py|graphics/dab-v2/*|graphics/dab-unified/*) ;;
               *) echo "::error::Unexpected changed file: $path"; exit 1;;
             esac
           done < <(git diff --name-only HEAD^ HEAD)

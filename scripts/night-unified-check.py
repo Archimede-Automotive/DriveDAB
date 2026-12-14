@@ -8,9 +8,14 @@ def adb(*args):
 def tree():
     for _ in range(5):
         try:
-            adb('shell','uiautomator','dump','/sdcard/dab-night-unified.xml')
-            raw=adb('exec-out','cat','/sdcard/dab-night-unified.xml')
-            ns=list(ET.fromstring(raw).iter('node'))
+            path='/sdcard/dab-night-unified.xml'
+            adb('shell','rm','-f',path)
+            output=adb('shell','uiautomator','dump',path)
+            if 'ERROR:' in output: continue
+            raw=adb('exec-out','cat',path)
+            root=ET.fromstring(raw)
+            ns=list(root.iter('node'))
+            if root.tag!='hierarchy' or not ns: continue
             if any(n.get('text')=='Nessuna stazione' for n in ns):return ns
         except (subprocess.SubprocessError,ET.ParseError):pass
         time.sleep(2)

@@ -1,10 +1,27 @@
 import re, subprocess, time, xml.etree.ElementTree as ET
 def adb(*args):
-    return subprocess.check_output(['adb', *args], text=True)
+    return subprocess.check_output(['adb', *args], text=True, timeout=40, stderr=subprocess.STDOUT)
 def nodes():
-    time.sleep(2)
-    adb('shell','uiautomator','dump','/sdcard/drivedab-qa.xml')
-    return list(ET.fromstring(adb('shell','cat','/sdcard/drivedab-qa.xml')).iter('node'))
+    # UiAutomation may briefly return a null root while the fullscreen
+    # confirmation window is being attached. Never reuse an earlier XML.
+    path='/sdcard/drivedab-qa.xml'
+    last=None
+    for attempt in range(4):
+        time.sleep(2)
+        try:
+            adb('shell','rm','-f',path)
+            output=adb('shell','uiautomator','dump',path)
+            if 'ERROR:' in output:
+                raise ValueError(output.strip()[:160])
+            root=ET.fromstring(adb('shell','cat',path))
+            ns=list(root.iter('node'))
+            if root.tag!='hierarchy' or not ns:
+                raise ValueError('Empty fresh accessibility hierarchy')
+            return ns
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired,ET.ParseError,ValueError) as exc:
+            last=str(exc)[:160]
+            print('UI hierarchy attempt '+str(attempt+1)+'/4 failed; '+last,flush=True)
+    raise AssertionError('No valid fresh accessibility hierarchy: '+str(last))
 def expect(value):
     deadline=time.monotonic()+25
     while True:
@@ -26,7 +43,7 @@ def expect(value):
     print('PASS UI: '+value, flush=True)
 def tap(value):
     ns=nodes()
-    matches=[n for n in ns if n.get('text')==value and n.get('enabled')=='true' and n.get('clickable')=='true']
+    matches=[n for n in ns if n.get('package')=='com.archimede.drivedab' and n.get('text')==value and n.get('enabled')=='true' and n.get('clickable')=='true']
     assert matches, 'Missing enabled control: '+value
     bounds=list(map(int,re.findall(r'\d+',matches[-1].get('bounds',''))))
     adb('shell','input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
