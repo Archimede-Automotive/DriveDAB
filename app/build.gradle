@@ -2,49 +2,34 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.archimede.drivedab'
  compileSdk 35
- defaultConfig { applicationId 'com.archimede.drivedab'; minSdk 26; targetSdk 35; versionCode 4; versionName '0.1.3-dev' }
+ defaultConfig { applicationId 'com.archimede.drivedab'; minSdk 26; targetSdk 35; versionCode 5; versionName '0.1.4-dev' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies { implementation project(':radio'); implementation project(':usb'); testImplementation 'junit:junit:4.13.2' }
 
 
-// Private transport is hex text, not image Base64. Every source PNG is pinned.
-def dabV2Package = rootProject.file('graphics/dab-v2')
-def dabV2Resources = file("$buildDir/generated/dabV2/res")
-android.sourceSets.main.res.srcDir(dabV2Resources)
-def prepareDabV2Drawables = tasks.register('prepareDabV2Drawables') {
-    inputs.dir(dabV2Package)
-    outputs.dir(dabV2Resources)
+// Only the unified original-derived skin. Historical V2 assets are not packaged.
+def unifiedPackage=rootProject.file('graphics/dab-unified')
+def unifiedResources=file("$buildDir/generated/dabUnified/res")
+android.sourceSets.main.res.srcDir(unifiedResources)
+def prepareUnifiedSkin=tasks.register('prepareUnifiedSkin') {
+    inputs.dir(unifiedPackage)
+    outputs.dir(unifiedResources)
     doLast {
-        def digest = { byte[] b -> java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance('SHA-256').digest(b)) }
-        def index = new groovy.json.JsonSlurper().parse(new File(dabV2Package,'index.json'))
-        if (index.source_commit != '568160889c8575eabdce54288fae517d6a6be6f8') throw new GradleException('Unexpected V2 source commit')
-        def payload = new ByteArrayOutputStream()
-        index.chunks.each { name -> payload.write(java.util.HexFormat.of().parseHex(new File(dabV2Package,name).text.trim())) }
-        byte[] zip = payload.toByteArray()
-        if (zip.length != 371540 || digest(zip) != '7fe5a5bf11518631ba76ebf7518579106a7590240f438fa6ed42be8a1203a638' || index.sha256 != digest(zip)) throw new GradleException('V2 archive checksum mismatch')
-        def files = [:]
-        new java.util.zip.ZipInputStream(new ByteArrayInputStream(zip)).withCloseable { stream ->
-            java.util.zip.ZipEntry entry
-            while ((entry=stream.nextEntry)!=null) {
-                if (entry.isDirectory() || files.containsKey(entry.name)) throw new GradleException('Unexpected V2 ZIP entry')
-                files[entry.name]=stream.readAllBytes()
-                stream.closeEntry()
-            }
-        }
-        def manifest=new groovy.json.JsonSlurper().parseText(new String((byte[])files['manifest.json'],java.nio.charset.StandardCharsets.UTF_8))
-        if (manifest.drawables.size()!=20 || files.size()!=21) throw new GradleException('V2 inventory mismatch')
-        project.delete(dabV2Resources)
-        def output=new File(dabV2Resources,'drawable-nodpi')
+        def index=new groovy.json.JsonSlurper().parse(new File(unifiedPackage,'index.json'))
+        if(index.source_commit!='fcd26ad801529bc0b14f0d2bfc99b79b8254c61b') throw new GradleException('Unified skin provenance mismatch')
+        def data=new ByteArrayOutputStream()
+        index.chunks.each { name -> data.write(java.util.HexFormat.of().parseHex(new File(unifiedPackage,name).text.trim())) }
+        byte[] png=data.toByteArray()
+        def hash=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance('SHA-256').digest(png))
+        if(png.length!=1228298 || hash!='d3ddc39580db4c4edadfc144ddb9c926239b66b6300575879c9381ba4970698d' || index.sha256!=hash) throw new GradleException('Unified PNG integrity mismatch')
+        def header=java.nio.ByteBuffer.wrap(png)
+        if(header.getLong()!=0x89504e470d0a1a0aL || header.getInt()!=13 || header.getInt()!=0x49484452 || header.getInt()!=941 || header.getInt()!=1672) throw new GradleException('Unified PNG geometry mismatch')
+        project.delete(unifiedResources)
+        def output=new File(unifiedResources,'drawable-nodpi')
         output.mkdirs()
-        manifest.drawables.each { item ->
-            def name=item.file.tokenize('/').last()
-            if (!(name ==~ /[a-z0-9-]+\.png/)) throw new GradleException('Invalid drawable path')
-            byte[] data=files[name]
-            if (data==null || digest(data)!=item.sha256) throw new GradleException('V2 drawable checksum mismatch: '+name)
-            new File(output,'dab_v2_'+name.replace('-','_')).bytes=data
-        }
-        logger.lifecycle('Verified 20 pinned V2 PNGs; generated drawable-nodpi resources')
+        new File(output,'dab_unified_night.png').bytes=png
+        logger.lifecycle('Verified single original-derived 941x1672 PNG')
     }
 }
-tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn(prepareDabV2Drawables) }
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn(prepareUnifiedSkin) }

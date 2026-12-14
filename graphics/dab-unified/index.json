@@ -1,0 +1,29 @@
+{
+  "source_commit": "fcd26ad801529bc0b14f0d2bfc99b79b8254c61b",
+  "source_blob": "236a9ff6899271c766998ebf7cace099f2242333",
+  "sha256": "d3ddc39580db4c4edadfc144ddb9c926239b66b6300575879c9381ba4970698d",
+  "bytes": 1228298,
+  "chunk_bytes": 80000,
+  "chunks": [
+    "chunk-000.hex",
+    "chunk-001.hex",
+    "chunk-002.hex",
+    "chunk-003.hex",
+    "chunk-004.hex",
+    "chunk-005.hex",
+    "chunk-006.hex",
+    "chunk-007.hex",
+    "chunk-008.hex",
+    "chunk-009.hex",
+    "chunk-010.hex",
+    "chunk-011.hex",
+    "chunk-012.hex",
+    "chunk-013.hex",
+    "chunk-014.hex",
+    "chunk-015.hex"
+  ],
+  "size": [
+    941,
+    1672
+  ]
+}

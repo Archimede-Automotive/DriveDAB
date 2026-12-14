@@ -7,8 +7,8 @@ def adb(*args):
 def tree():
     for _ in range(5):
         try:
-            adb('shell','uiautomator','dump','/sdcard/dab-night-v2.xml')
-            raw=adb('exec-out','cat','/sdcard/dab-night-v2.xml')
+            adb('shell','uiautomator','dump','/sdcard/dab-night-unified.xml')
+            raw=adb('exec-out','cat','/sdcard/dab-night-unified.xml')
             ns=list(ET.fromstring(raw).iter('node'))
             if any(n.get('text')=='Nessuna stazione' for n in ns):return ns
         except (subprocess.SubprocessError,ET.ParseError):pass
@@ -38,7 +38,7 @@ def verify(w,h):
         assert rect[1]>=slots[0][3] and 0<=rect[0]<rect[2]<=w and rect[1]<rect[3]<=h,label
         dock.append(rect)
     assert all(a[2]<=b[0] for a,b in zip(dock,dock[1:])), 'Overlapping dock'
-    assert not any('Radio GT Italia' in n.get('text','') for n in ns)
+    assert not any(any(demo in n.get('text','') for demo in ('Radio GT Italia','GT Drive Show','Archimede DAB','DATI DIMOSTRATIVI','128 kbit/s','26 dB')) for n in ns)
     assert adb('shell','pidof',PACKAGE)
     assert PACKAGE not in adb('logcat','-d','-b','crash')
     mem=adb('shell','dumpsys','meminfo',PACKAGE)
