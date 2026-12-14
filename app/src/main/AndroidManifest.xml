@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
  <application android:label="DriveDAB" android:icon="@drawable/drivedab_icon" android:allowBackup="false" android:theme="@style/AppTheme" android:supportsRtl="true">
   <activity android:name=".MainActivity" android:exported="true">

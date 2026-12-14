@@ -1,0 +1,332 @@
+[
+  {
+    "id": "local:medi1-radio",
+    "name": "Medi1 Radio",
+    "stream": "https://cdn.live.easybroadcast.io/live/83_medi1radio-maghreb_8s9i4bn/playlist.m3u8",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:hit-radio-maroc",
+    "name": "HIT RADIO Maroc",
+    "stream": "https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:chada-fm",
+    "name": "Chada FM",
+    "stream": "https://stream.bodkas.com/playlist?id=chadafmradio",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:atlantic-radio",
+    "name": "Atlantic Radio",
+    "stream": "https://atlantic-sonic.nindohost.net:9300/stream",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:cap-radio",
+    "name": "Cap Radio",
+    "stream": "https://listen.radioking.com/radio/710810/stream/776366",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:med-radio",
+    "name": "Med Radio",
+    "stream": "https://medradio.ice.infomaniak.ch/medradio-128.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-mars",
+    "name": "Radio Mars",
+    "stream": "https://radiomars.ice.infomaniak.ch/radiomars-128.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-plus-agadir",
+    "name": "Radio Atbir",
+    "stream": "https://stream-158.zeno.fm/bqdbb6hd0neuv",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-azawan",
+    "name": "Radio Azawan",
+    "stream": "https://az-maroc.ice.infomaniak.ch/az-maroc-128.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:aswat-fm",
+    "name": "Aswat FM",
+    "stream": "https://aswat.ice.infomaniak.ch/aswat-high.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:mfm-radio",
+    "name": "MFM Radio",
+    "stream": "https://a5.asurahosting.com:7980/radio.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-medina-fm",
+    "name": "Radio Medina FM",
+    "stream": "https://medinafm.ice.infomaniak.ch/medinafm-128.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:medina-fm-amazigh",
+    "name": "Medina FM Amazigh",
+    "stream": "https://medinaamazigh.ice.infomaniak.ch/medinaamazigh-128.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:ness-radio",
+    "name": "Ness Radio",
+    "stream": "https://radio.nessradio.net:8212/nessradio-hd",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-manarat",
+    "name": "Radio Manarat",
+    "stream": "https://listen.radioking.com/radio/252934/stream/297385",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-tanger-med",
+    "name": "Radio Tanger Med",
+    "stream": "https://radiotangermed-22.ice.infomaniak.ch/radiotangermed-22-128.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-yabiladi",
+    "name": "Radio Yabiladi",
+    "stream": "https://radio.yabiladi.com:8002/;stream.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-achkid-fm",
+    "name": "Radio Achkid FM",
+    "stream": "https://stream.zeno.fm/7nqu31p6xg0uv",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-star-maroc-fm",
+    "name": "Radio Star Maroc FM",
+    "stream": "https://a2.asurahosting.com:6100/radio.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:adwaa-fm-one",
+    "name": "Adwaa FM One",
+    "stream": "https://stream.zeno.fm/5bxh2nh0x1zuv",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:radio-monte-carlo-doualiya",
+    "name": "Radio Monte Carlo Doualiya",
+    "stream": "https://montecarlodoualiya128k.ice.infomaniak.ch/mc-doualiya.mp3",
+    "countryCode": "MA"
+  },
+  {
+    "id": "local:rtl-102-5",
+    "name": "RTL 102.5",
+    "stream": "https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S97044836/tbbP8T1ZRPBL/playlist_audio.m3u8",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-deejay",
+    "name": "Radio Deejay",
+    "stream": "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/master_ma.m3u8",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-105",
+    "name": "Radio 105",
+    "stream": "https://icecast.unitedradio.it/Radio105.mp3",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:rds-100-grandi-successi",
+    "name": "RDS 100% Grandi Successi",
+    "stream": "https://stream.rds.radio/audio/rds.stream_aac64/chunklist.m3u8",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-italia-smi",
+    "name": "Radio Italia Solo Musica Italiana",
+    "stream": "https://radioitaliasmi.akamaized.net/hls/live/2093120/RISMI/stream01/streamPlaylist.m3u8",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:virgin-radio-italia",
+    "name": "Virgin Radio Italia",
+    "stream": "https://icecast.unitedradio.it/Virgin.mp3",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-capital",
+    "name": "Radio Capital",
+    "stream": "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiocapital/radiocapital/master_ma.m3u8",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:m2o",
+    "name": "m2o",
+    "stream": "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master_ma.m3u8",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-monte-carlo",
+    "name": "Radio Monte Carlo (RMC)",
+    "stream": "https://icy.unitedradio.it/RMC.aac",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:r101",
+    "name": "R101",
+    "stream": "https://icecast.unitedradio.it/r101_mp3",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:rai-radio-1",
+    "name": "Rai Radio 1",
+    "stream": "https://icecdn-19d24861e90342cc8decb03c24c8a419.msvdn.net/icecastRelay/S16355530/Q4zh3NTu28Rx/icecast",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:rai-radio-2",
+    "name": "Rai Radio 2",
+    "stream": "https://icecdn-19d24861e90342cc8decb03c24c8a419.msvdn.net/icecastRelay/S35942484/yp5F67151K92/icecast",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:rai-radio-3",
+    "name": "Rai Radio 3",
+    "stream": "https://icecdn-19d24861e90342cc8decb03c24c8a419.msvdn.net/icecastRelay/S56630579/yEbkcBtIoSwd/icecast",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:rds-relax",
+    "name": "RDS Relax",
+    "stream": "https://stream.rds.radio/audio/rdsrelax.stream_aac/playlist.m3u8",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-subasio",
+    "name": "Radio Subasio",
+    "stream": "https://icy.unitedradio.it/Subasio.mp3",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-zeta",
+    "name": "Radio Zeta",
+    "stream": "https://streamingv2.shoutcast.com/radio-zeta_48.aac",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-bruno",
+    "name": "Radio Bruno",
+    "stream": "https://router.xdevel.com/audio4s975355-254/stream/icecast.audio",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-pico",
+    "name": "Radio Pico",
+    "stream": "https://stream9.xdevel.com/audio0s976126-1032/stream/icecast.audio",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-pico-classic",
+    "name": "Radio Pico Classic",
+    "stream": "https://stream5.xdevel.com/audio1s976126-1033/stream/icecast.audio",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radiofreccia",
+    "name": "Radiofreccia",
+    "stream": "https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S3160845/0tuSetc8UFkF/playlist_audio.m3u8",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:rai-isoradio",
+    "name": "Rai Isoradio",
+    "stream": "https://icecdn-19d24861e90342cc8decb03c24c8a419.msvdn.net/icecastRelay/S3822289/9T4F68Q3TT4m/icecast",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:rai-radio-3-classica",
+    "name": "Rai Radio 3 Classica",
+    "stream": "https://radiotreclassica-live.akamaized.net/hls/live/2032595/radiotreclassica/radiotreclassica/playlist.m3u8",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-radicale",
+    "name": "Radio Radicale",
+    "stream": "https://live.radioradicale.it/live.mp3",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:radio-cuore",
+    "name": "Radio Cuore",
+    "stream": "https://stream10.xdevel.com/audio32s975552-1839/stream/icecast.audio",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:bbc-radio-1",
+    "name": "BBC Radio 1",
+    "stream": "https://as-hls-ww-live.akamaized.net/pool_01505109/live/ww/bbc_radio_one/bbc_radio_one.isml/bbc_radio_one-audio%3d96000.norewind.m3u8",
+    "countryCode": "GB"
+  },
+  {
+    "id": "local:bbc-radio-2",
+    "name": "BBC Radio 2",
+    "stream": "https://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio%3d96000.norewind.m3u8",
+    "countryCode": "GB"
+  },
+  {
+    "id": "local:bbc-radio-4",
+    "name": "BBC Radio 4",
+    "stream": "https://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio%3d128000.norewind.m3u8",
+    "countryCode": "GB"
+  },
+  {
+    "id": "local:capital-fm-london",
+    "name": "Capital FM London",
+    "stream": "https://media-ssl.musicradio.com/CapitalMP3",
+    "countryCode": "GB"
+  },
+  {
+    "id": "local:heart-uk",
+    "name": "Heart UK",
+    "stream": "https://media-ssl.musicradio.com/HeartUK",
+    "countryCode": "GB"
+  },
+  {
+    "id": "local:classic-fm",
+    "name": "Classic FM",
+    "stream": "https://media-ssl.musicradio.com/ClassicFMMP3",
+    "countryCode": "GB"
+  },
+  {
+    "id": "local:radio-sportiva",
+    "name": "Radio Sportiva",
+    "stream": "https://sportiva.inmystream.it/stream/sportiva",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:rete-sport",
+    "name": "Rete Sport",
+    "stream": "https://icecast.ithost.it/retesport.ogg",
+    "countryCode": "IT"
+  },
+  {
+    "id": "local:talksport",
+    "name": "talkSPORT",
+    "stream": "https://radio.talksport.com/stream",
+    "countryCode": "GB"
+  },
+  {
+    "id": "local:radio-mana-mana-sport-roma",
+    "name": "Radio Manà Manà Sport Roma",
+    "stream": "https://stream10.xdevel.com/audio2s975363-2142/stream/icecast.audio",
+    "countryCode": "IT"
+  }
+]

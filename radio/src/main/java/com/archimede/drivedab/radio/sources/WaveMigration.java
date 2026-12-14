@@ -34,7 +34,7 @@ public final class WaveMigration {
         }catch(IOException|NoSuchAlgorithmException ex){throw new IllegalStateException(ex);}
     }
     public static Plan dryRun(State current,Envelope e){
-        if(e.schema()!=1||!"com.archimede.drivewave".equals(e.originPackage())||e.exportId()==null||e.exportId().trim().isEmpty()||e.originVersion()==null||e.records().size()>100000||!checksum(e).equals(e.sha256()))throw new IllegalArgumentException("invalid envelope");
+        if(e.schema()!=1||!("com.archimede.drivewave".equals(e.originPackage())||"com.archimede.drivedab".equals(e.originPackage()))||e.exportId()==null||e.exportId().trim().isEmpty()||e.originVersion()==null||e.records().size()>100000||!checksum(e).equals(e.sha256()))throw new IllegalArgumentException("invalid envelope");
         Map<MediaId,Entry> records=new LinkedHashMap<>();
         for(Entry item:e.records()){
             if(item.id().source()!=Id.INTERNET_RADIO||records.put(item.id(),item)!=null)throw new IllegalArgumentException("duplicate or foreign ID");
@@ -49,6 +49,6 @@ public final class WaveMigration {
         Map<Id,MediaId> last=new EnumMap<>(Id.class);last.putAll(current.last());if(e.last()!=null)last.putIfAbsent(Id.INTERNET_RADIO,e.last());
         Map<String,String> imports=new LinkedHashMap<>(current.imported());imports.put(e.exportId(),e.sha256());
         // History, queue, settings and original envelope remain in Plan, never silently applied/discarded.
-        return new Plan(current,new State(1,merged,fav,last,imports),e,false,records.size());
+        return new Plan(current,new State(1,merged,fav,last,imports,current.extras()),e,false,records.size());
     }
 }

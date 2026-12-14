@@ -2,10 +2,10 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.archimede.drivedab'
  compileSdk 35
- defaultConfig { applicationId 'com.archimede.drivedab'; minSdk 26; targetSdk 35; versionCode 10; versionName '0.2.0-dev' }
+ defaultConfig { applicationId 'com.archimede.drivedab'; minSdk 26; targetSdk 35; versionCode 11; versionName '0.2.1-dev' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation project(':radio'); implementation project(':usb'); testImplementation 'junit:junit:4.13.2' }
+dependencies { implementation project(':radio'); implementation project(':usb'); implementation 'androidx.media3:media3-exoplayer:1.5.1'; implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'; testImplementation 'org.json:json:20240303'; testImplementation 'junit:junit:4.13.2' }
 
 
 // Only the unified original-derived skin. Historical V2 assets are not packaged.

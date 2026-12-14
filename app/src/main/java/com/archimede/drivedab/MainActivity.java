@@ -16,6 +16,7 @@ import java.util.*;
 public final class MainActivity extends Activity {
     private RadioEngine engine;
     private G1Runtime sources;
+    private InternetPanel internetPanel;
     private LocalStore store;
     private boolean night, favoritesOnly, descending;
     private int screen;
@@ -34,7 +35,16 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();if(engine!=null)engine.refresh();}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("screen",screen);b.putBoolean("favorites",favoritesOnly);b.putBoolean("descending",descending);b.putString("query",query);}
-    @Override protected void onDestroy(){if(engine!=null)engine.close();if(sources!=null)sources.close();super.onDestroy();}
+    @Override protected void onStop(){if(internetPanel!=null&&!internetPanel.isClosed())internetPanel.stopForBackground();super.onStop();}
+    @Override protected void onDestroy(){if(internetPanel!=null)internetPanel.close();if(engine!=null)engine.close();if(sources!=null)sources.close();super.onDestroy();}
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data){
+        super.onActivityResult(request,result,data);
+        if(result==RESULT_OK&&data!=null&&internetPanel!=null&&(request==InternetPanel.IMPORT||request==InternetPanel.EXPORT))internetPanel.fileResult(request,data.getData());
+    }
+    private void openInternet(){
+        if(internetPanel!=null&&!internetPanel.isClosed())return;
+        internetPanel=new InternetPanel(this,sources);internetPanel.show();
+    }
     @Override public void onBackPressed(){if(screen!=0){screen=0;render();}else super.onBackPressed();}
     private int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
     private int scaled(float n){float w=getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density;return dp(n*Math.max(.90f,Math.min(w/360f,1.65f)));}
@@ -345,7 +355,7 @@ public final class MainActivity extends Activity {
         }
     }
     private void settings(){
-        LinearLayout c=card(body);add(text("IMPOSTAZIONI",20,fg,true),c);c.addView(button(night?"Modalità diurna":"Modalità notturna",true,()->{night=!night;store.setNight(night);render();}));usbStatus(c);c.addView(button("Aggiorna stato USB",true,engine::refresh));add(text("Offline • "+applicationVersion(),13,secondary,false),c);
+        LinearLayout c=card(body);add(text("IMPOSTAZIONI",20,fg,true),c);c.addView(button(night?"Modalità diurna":"Modalità notturna",true,()->{night=!night;store.setNight(night);render();}));usbStatus(c);c.addView(button("Aggiorna stato USB",true,engine::refresh));c.addView(button("Radio Internet",true,this::openInternet));add(text("Offline • "+applicationVersion(),13,secondary,false),c);
     }
     private String applicationVersion(){
         try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}

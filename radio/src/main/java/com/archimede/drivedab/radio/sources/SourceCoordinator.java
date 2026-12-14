@@ -97,7 +97,7 @@ public final class SourceCoordinator implements AutoCloseable {
         if(owner==null||report.availability()!=Availability.READY||!report.capabilities().contains(c.required()))return result(c.requestId(),Result.UNSUPPORTED);
         if(c.mediaId()!=null&&c.mediaId().source()!=owner.id())return result(c.requestId(),Result.REJECTED);
         if(c.action()==Action.PLAY)wantsPlay=true;
-        if(c.action()==Action.PAUSE||c.action()==Action.STOP)wantsPlay=false;
+        if(c.action()==Action.PAUSE||c.action()==Action.STOP||c.action()==Action.TUNE)wantsPlay=false;
         CompletableFuture<Ack> future=new CompletableFuture<>();long op=begin(future,c.requestId());
         try{
             owner.command(c).whenComplete((ok,error)->{synchronized(this){
