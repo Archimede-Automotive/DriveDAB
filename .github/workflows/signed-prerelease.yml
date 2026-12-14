@@ -8,7 +8,7 @@ permissions:
 jobs:
   publish:
     if: >-
-      github.event.before == '247a2255db009ae13107758714a10ed542cc3042' && github.event.head_commit.message == 'release: verify G1 frozen raster and catalog upgrade'
+      github.event.before == '3a0e0c4794e69e867f0367f96e8b208701c9e6fe' && github.event.head_commit.message == 'release: fix G1 signed checkout baseline ancestry'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,7 +33,11 @@ jobs:
       - name: Verify authorized source and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == 247a2255db009ae13107758714a10ed542cc3042 ]]
+          [[ "$(git rev-parse HEAD^)" == 3a0e0c4794e69e867f0367f96e8b208701c9e6fe ]]
+          [[ "$(git rev-parse HEAD~3)" == d7994a5b60064627be7c0014702343f475f308ee ]]
+          git cat-file -e d7994a5b60064627be7c0014702343f475f308ee^{commit}
+          git merge-base --is-ancestor d7994a5b60064627be7c0014702343f475f308ee HEAD
+          [[ "$(git diff --name-only HEAD^ HEAD)" == ".github/workflows/signed-prerelease.yml" ]]
           while IFS= read -r path; do
             case "$path" in
               .github/workflows/signed-prerelease.yml|app/build.gradle|app/src/main/java/com/archimede/drivedab/MainActivity.java|app/src/main/java/com/archimede/drivedab/NightSkin.java|app/src/main/java/com/archimede/drivedab/UnifiedNightLayout.java|app/src/main/java/com/archimede/drivedab/UnifiedNightGeometry.java|app/src/main/java/com/archimede/drivedab/CleanCarbon.java|app/src/test/java/com/archimede/drivedab/UnifiedNightGeometryTest.java|scripts/RefineUnifiedSkin.java|scripts/night-v2-check.py|scripts/night-unified-check.py|scripts/smoke-test.py|scripts/emulator_focus.py|graphics/dab-v2/*|graphics/dab-unified/*|radio/src/main/java/com/archimede/drivedab/radio/sources/*.java|radio/src/test/java/com/archimede/drivedab/radio/sources/*.java|app/src/main/java/com/archimede/drivedab/G1Runtime.java|scripts/g1-upgrade-check.py|scripts/g1-skin-check.py) ;;
