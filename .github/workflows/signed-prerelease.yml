@@ -8,7 +8,7 @@ permissions:
 jobs:
   preflight:
     if: >-
-      github.event.before == '5ad3b48cfb9fe6124d63f263a187cbf578223eee' && github.event.head_commit.message == 'release: gate G2 signing on exact AAPT2 provenance and emulator preflight'
+      github.event.before == '186b7a554bb984d5f677778b39f8cd11c8830b82' && github.event.head_commit.message == 'release: fix AAPT2 version channel in G2 preflight'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,12 +30,12 @@ jobs:
       - name: Preflight authorized source, provenance and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == 5ad3b48cfb9fe6124d63f263a187cbf578223eee ]]
+          [[ "$(git rev-parse HEAD^)" == 186b7a554bb984d5f677778b39f8cd11c8830b82 ]]
           [[ "$(git rev-parse --is-shallow-repository)" == false ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-          [[ "$(git rev-parse HEAD~3)" == 0d9f2e051ed4297934d4fce427e3a63d306e78c0 ]]
-          [[ "$(git rev-parse HEAD~4)" == 22ae71424fc6a73ca900c853c6f3b00c18c56165 ]]
-          [[ "$(git rev-parse HEAD~7)" == d7994a5b60064627be7c0014702343f475f308ee ]]
+          [[ "$(git rev-parse HEAD~4)" == 0d9f2e051ed4297934d4fce427e3a63d306e78c0 ]]
+          [[ "$(git rev-parse HEAD~5)" == 22ae71424fc6a73ca900c853c6f3b00c18c56165 ]]
+          [[ "$(git rev-parse HEAD~8)" == d7994a5b60064627be7c0014702343f475f308ee ]]
           git cat-file -e d7994a5b60064627be7c0014702343f475f308ee^{commit}
           git merge-base --is-ancestor d7994a5b60064627be7c0014702343f475f308ee HEAD
           # Only test infrastructure changes are authorized by this corrective commit.
@@ -107,7 +107,7 @@ jobs:
   publish:
     needs: preflight
     if: >-
-      github.event.before == '5ad3b48cfb9fe6124d63f263a187cbf578223eee' && github.event.head_commit.message == 'release: gate G2 signing on exact AAPT2 provenance and emulator preflight'
+      github.event.before == '186b7a554bb984d5f677778b39f8cd11c8830b82' && github.event.head_commit.message == 'release: fix AAPT2 version channel in G2 preflight'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -132,12 +132,12 @@ jobs:
       - name: Verify authorized source and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == 5ad3b48cfb9fe6124d63f263a187cbf578223eee ]]
+          [[ "$(git rev-parse HEAD^)" == 186b7a554bb984d5f677778b39f8cd11c8830b82 ]]
           [[ "$(git rev-parse --is-shallow-repository)" == false ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-          [[ "$(git rev-parse HEAD~3)" == 0d9f2e051ed4297934d4fce427e3a63d306e78c0 ]]
-          [[ "$(git rev-parse HEAD~4)" == 22ae71424fc6a73ca900c853c6f3b00c18c56165 ]]
-          [[ "$(git rev-parse HEAD~7)" == d7994a5b60064627be7c0014702343f475f308ee ]]
+          [[ "$(git rev-parse HEAD~4)" == 0d9f2e051ed4297934d4fce427e3a63d306e78c0 ]]
+          [[ "$(git rev-parse HEAD~5)" == 22ae71424fc6a73ca900c853c6f3b00c18c56165 ]]
+          [[ "$(git rev-parse HEAD~8)" == d7994a5b60064627be7c0014702343f475f308ee ]]
           git cat-file -e d7994a5b60064627be7c0014702343f475f308ee^{commit}
           git merge-base --is-ancestor d7994a5b60064627be7c0014702343f475f308ee HEAD
           # Only test infrastructure changes are authorized by this corrective commit.

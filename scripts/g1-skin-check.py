@@ -59,7 +59,8 @@ def run(args):
     result=subprocess.run([str(x) for x in args],capture_output=True,text=True,timeout=60)
     if result.returncode:
         raise AssertionError("AAPT2 command failed: "+str(args[1])+" "+(result.stderr or result.stdout)[-1200:])
-    return result.stdout.strip()
+    # AAPT2 version writes its version to stderr on supported builds.
+    return '\n'.join((result.stdout,result.stderr)).strip()
 
 def compiler(work):
     root=CACHE/"com.android.tools.build"/"aapt2"/AAPT_VERSION
