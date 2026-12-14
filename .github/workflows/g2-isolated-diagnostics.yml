@@ -1,0 +1,52 @@
+name: DriveRadio G2 isolated diagnostics
+on:
+  push:
+    branches: [feature/modular-radio-0.1.0]
+    paths: ['.github/workflows/g2-isolated-diagnostics.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: github.event.before == '4868763c07bafe78436ec4cf3ac41a92169902c8' && github.event.head_commit.message == 'test: isolate G2 dialog ownership and playback diagnostics'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate diagnostic-only changes
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD^)" == 4868763c07bafe78436ec4cf3ac41a92169902c8 ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          git diff --exit-code 0d9f2e051ed4297934d4fce427e3a63d306e78c0 HEAD -- app radio usb graphics settings.gradle build.gradle gradle.properties
+          python3 scripts/test_g2_focus.py
+          python3 -m py_compile scripts/g2_focus.py scripts/smoke-test.py scripts/g2-network-host.py scripts/g2-diagnostic-run.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build unsigned-release-independent debug and test APKs
+        run: gradle --no-daemon -I scripts/g2-probe.gradle :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Independent emulator diagnosis
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 scripts/g2-diagnostic-run.py

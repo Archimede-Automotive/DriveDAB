@@ -1,4 +1,5 @@
-import re, subprocess, time, xml.etree.ElementTree as ET
+import argparse, re, subprocess, time, xml.etree.ElementTree as ET
+from g2_focus import focused_owner,package_uid
 def adb(*args):
     return subprocess.check_output(['adb', *args], text=True, timeout=40, stderr=subprocess.STDOUT)
 def nodes():
@@ -23,18 +24,19 @@ def nodes():
             print('UI hierarchy attempt '+str(attempt+1)+'/4 failed; '+last,flush=True)
     raise AssertionError('No valid fresh accessibility hierarchy: '+str(last))
 PACKAGE='com.archimede.drivedab'
-def current_focus():
-    window=adb('shell','dumpsys','window')
-    return next((line.strip() for line in window.splitlines() if 'mCurrentFocus=' in line),'')
+def current_focus(uid):
+    return focused_owner(adb('shell','dumpsys','window'),PACKAGE,uid)
 def app_nodes():
     # A valid XML can still describe a transient system overlay. Never treat
     # a partially visible app as a completed startup/navigation assertion.
+    uid=package_uid(adb('shell','cmd','package','list','packages','-U',PACKAGE),PACKAGE)
     deadline=time.monotonic()+35
     dismissed=False
     last=''
     while True:
+        before,owned_before=current_focus(uid)
         ns=nodes()
-        focus=current_focus()
+        focus,owned=current_focus(uid)
         last=focus
         if 'Application Not Responding:' in focus or 'Application Error:' in focus:
             raise AssertionError('Unexpected error window: '+focus)
@@ -45,14 +47,14 @@ def app_nodes():
                 adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
                 dismissed=True
                 print('Confirmed Android fullscreen education dismissed',flush=True)
-        elif PACKAGE in focus:
+        elif owned and owned_before and before==focus:
             app=[n for n in ns if n.get('package')==PACKAGE]
-            if app:
+            if app and ns[0].get('package')==PACKAGE:
                 assert adb('shell','pidof',PACKAGE).strip()
                 assert PACKAGE not in adb('logcat','-d','-b','crash')
                 return app
         if time.monotonic()>=deadline:
-            raise AssertionError('No fresh foreground app hierarchy: '+last)
+            raise AssertionError('No fresh foreground app hierarchy: '+last+' owner_verified='+str(owned)+' root_package='+str(ns[0].get('package')))
 def expect(value,also_usb=False):
     deadline=time.monotonic()+35
     while True:
@@ -127,7 +129,8 @@ def verify_live_internet():
             station=name
             print('PASS real Internet stream sustained Media3 isPlaying: '+station,flush=True)
             break
-        print('Live stream not confirmed within limit: '+name,flush=True)
+        ns=app_nodes()
+        print('Live stream not confirmed within limit: '+name+' UI='+repr([n.get('text') for n in ns if n.get('text')][:16]),flush=True)
         if control_enabled(app_nodes(),'Stop'):
             tap('Stop')
             expect('Arrestata')
@@ -148,7 +151,7 @@ def verify_live_internet():
     expect('Nessuna stazione',also_usb=True)
     print('PASS live stream, pause, explicit resume, stop and return to DAB without tuner',flush=True)
 
-try:
+def verify_regression():
     expect('Nessuna stazione',also_usb=True)
     tap('Impostazioni')
     expect('Modalità diurna')
@@ -178,6 +181,12 @@ try:
     adb('shell','input','keyevent','4')
     expect('Nessuna stazione')
     print('PASS: startup, no tuner, day/night, navigation, Internet catalog and no autoplay; no app crash', flush=True)
-    verify_live_internet()
-finally:
-    print(adb('logcat','-d','-b','crash'))
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--phase',choices=('all','regression','live'),default='all')
+    args=parser.parse_args()
+    try:
+        if args.phase in ('all','regression'):verify_regression()
+        if args.phase in ('all','live'):verify_live_internet()
+    finally:
+        print(adb('logcat','-d','-b','crash'))

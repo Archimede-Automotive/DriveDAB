@@ -1,0 +1,11 @@
+// Diagnostic test APK only; no production dependency, manifest or source changes.
+gradle.beforeProject { p ->
+    if (p.path == ':app') {
+        p.pluginManager.withPlugin('com.android.application') {
+            p.androidComponents.finalizeDsl { dsl ->
+                dsl.defaultConfig.testInstrumentationRunner = 'com.archimede.drivedab.qa.G2Probe'
+                dsl.sourceSets.getByName('androidTest').java.srcDir(p.rootProject.file('scripts/g2-android-test'))
+            }
+        }
+    }
+}
