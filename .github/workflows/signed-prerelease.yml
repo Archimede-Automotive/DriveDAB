@@ -8,7 +8,7 @@ permissions:
 jobs:
   publish:
     if: >-
-      github.event.before == '98bed2ee86ea86bdb76dd8edf8d66b54f798c422' && github.event.head_commit.message == 'release: authorize signed 0.1.5-dev unified skin refinements'
+      github.event.before == 'a639ca5665efdbfdec13bd51c915e6ce2d6d7dc0' && github.event.head_commit.message == 'release: retry signed 0.1.5-dev with narrow glyph masks'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,7 +33,7 @@ jobs:
       - name: Verify authorized source and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == 98bed2ee86ea86bdb76dd8edf8d66b54f798c422 ]]
+          [[ "$(git rev-parse HEAD^)" == a639ca5665efdbfdec13bd51c915e6ce2d6d7dc0 ]]
           while IFS= read -r path; do
             case "$path" in
               .github/workflows/signed-prerelease.yml|app/build.gradle|app/src/main/java/com/archimede/drivedab/MainActivity.java|app/src/main/java/com/archimede/drivedab/NightSkin.java|app/src/main/java/com/archimede/drivedab/UnifiedNightLayout.java|app/src/main/java/com/archimede/drivedab/UnifiedNightGeometry.java|app/src/test/java/com/archimede/drivedab/UnifiedNightGeometryTest.java|scripts/RefineUnifiedSkin.java|scripts/night-v2-check.py|scripts/night-unified-check.py|scripts/emulator_focus.py|graphics/dab-v2/*|graphics/dab-unified/*) ;;

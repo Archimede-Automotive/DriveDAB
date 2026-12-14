@@ -62,13 +62,26 @@ public class RefineUnifiedSkin {
         }
         if(dx==0&&dy==0){aligned++;System.out.println(name+": already centered");return;}
         int ww=x1-x0,hh=y1-y0;int[] pixels=out.getRGB(x0,y0,ww,hh,null,0,ww);
+        // Select the actual original glyph and a small native-pixel antialias halo.
+        // Leave the surrounding face byte-identical rather than translating a whole band.
+        boolean[] glyphMask=new boolean[ww*hh];
+        for(int yy=minY-3;yy<=maxY+3;yy++)for(int xx=minX-3;xx<=maxX+3;xx++){
+            int i=xx-x0,j=yy-y0;
+            if(i<3||j<3||i>=ww-3||j>=hh-3)continue;
+            int color=pixels[j*ww+i];
+            if(!(ink(color)||lum(color)>62||(r(color)>70&&r(color)>g(color)+25&&r(color)>b(color)+25)))continue;
+            for(int sy=-2;sy<=2;sy++)for(int sx=-2;sx<=2;sx++)
+                glyphMask[(j+sy)*ww+i+sx]=true;
+        }
+        int before=changed.cardinality();
         for(int j=0;j<hh;j++)for(int i=0;i<ww;i++){
-            int sample=pixels[clamp(j-dy,0,hh-1)*ww+clamp(i-dx,0,ww-1)];
-            int old=pixels[j*ww+i];
+            int source=clamp(j-dy,0,hh-1)*ww+clamp(i-dx,0,ww-1),dest=j*ww+i;
+            if(!glyphMask[dest]&&!glyphMask[source])continue;
+            int sample=pixels[source],old=pixels[dest];
             double feather=Math.min(1.0,Math.min(Math.min(i,ww-1-i),Math.min(j,hh-1-j))/3.0);
             put(x0+i,y0+j,mix(old,sample,feather));
         }
-        aligned++;System.out.println(name+": original glyph shift "+dx+","+dy+" px");
+        aligned++;System.out.println(name+": original glyph shift "+dx+","+dy+" px; changed "+(changed.cardinality()-before)+" pixels");
     }
     private int rimP90(double l,double t,double rr,double bb){
         ArrayList<Integer> values=new ArrayList<>();
@@ -118,7 +131,7 @@ public class RefineUnifiedSkin {
         BufferedImage src=ImageIO.read(new File(args[0]));
         if(src==null||src.getWidth()!=W||src.getHeight()!=H)throw new IllegalStateException("Pinned skin dimensions");
         RefineUnifiedSkin s=new RefineUnifiedSkin(src);s.refine();
-        if(s.changed.cardinality()>W*H*.035)throw new IllegalStateException("Excessive modification of frozen baseline");
+        if(s.changed.cardinality()>W*H*.035)throw new IllegalStateException("Excessive modification of frozen baseline: "+s.changed.cardinality());
         for(int yy=0;yy<H;yy++)for(int xx=0;xx<W;xx++)
             if(!s.changed.get(yy*W+xx)&&(src.getRGB(xx,yy)&0xffffff)!=(s.out.getRGB(xx,yy)&0xffffff))
                 throw new IllegalStateException("Untracked pixel change");
