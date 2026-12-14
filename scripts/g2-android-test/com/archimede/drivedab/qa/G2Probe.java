@@ -3,6 +3,7 @@ package com.archimede.drivedab.qa;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
+import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -52,7 +53,17 @@ public final class G2Probe extends Instrumentation {
     }
     private static void shortLE(DataOutputStream o,int v)throws IOException{o.writeByte(v);o.writeByte(v>>>8);}
     private void engine()throws Exception{
-        Context c=getTargetContext();File f=new File(c.getCacheDir(),"g2-test-only-pcm.wav");
+        Context c=getTargetContext();
+        Activity foreground=startActivitySync(new Intent().setClassName(c,"com.archimede.drivedab.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitForIdleSync();
+        long focusDeadline=SystemClock.elapsedRealtime()+8000;
+        boolean[] focused=new boolean[1];
+        do{
+            runOnMainSync(()->focused[0]=foreground.hasWindowFocus());
+            if(!focused[0])SystemClock.sleep(100);
+        }while(!focused[0]&&SystemClock.elapsedRealtime()<focusDeadline);
+        require(focused[0],"Deterministic engine activity not foreground for audio focus");
+        File f=new File(c.getCacheDir(),"g2-test-only-pcm.wav");
         // Test-only deterministic PCM. Not bundled with any application or catalog.
         int sampleRate=16000,samples=20*sampleRate,bytes=samples*2;
         try(DataOutputStream o=new DataOutputStream(new BufferedOutputStream(new FileOutputStream(f)))){
@@ -84,6 +95,7 @@ public final class G2Probe extends Instrumentation {
             status("PASS deterministic pause, explicit resume and stop");
         }finally{
             if(ref.get()!=null)runOnMainSync(()->ref.get().release());
+            runOnMainSync(()->foreground.finish());
             if(!f.delete()&&f.exists())throw new IOException("Cannot remove test PCM");
         }
     }

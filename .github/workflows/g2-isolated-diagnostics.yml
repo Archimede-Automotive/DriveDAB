@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   diagnose:
-    if: github.event.before == '4868763c07bafe78436ec4cf3ac41a92169902c8' && github.event.head_commit.message == 'test: isolate G2 dialog ownership and playback diagnostics'
+    if: >-
+      github.event.before == 'cfbfcb3035257b91ac4da399134aa13efc176eba' && github.event.head_commit.message == 'test: fix isolated diagnostic YAML and foreground probe'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -18,7 +19,7 @@ jobs:
       - name: Validate diagnostic-only changes
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == 4868763c07bafe78436ec4cf3ac41a92169902c8 ]]
+          [[ "$(git rev-parse HEAD^)" == cfbfcb3035257b91ac4da399134aa13efc176eba ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           git diff --exit-code 0d9f2e051ed4297934d4fce427e3a63d306e78c0 HEAD -- app radio usb graphics settings.gradle build.gradle gradle.properties
           python3 scripts/test_g2_focus.py
