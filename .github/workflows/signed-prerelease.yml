@@ -8,7 +8,7 @@ permissions:
 jobs:
   publish:
     if: >-
-      github.event.before == '21e19ff6372f9caaaf57bff901daa689cb4ca7f9' && github.event.head_commit.message == 'release: authorize signed 0.1.2-dev manual graphics prerelease'
+      github.event.before == '8cb666e0d020479b7d6a3098bb46226175ac17d3' && github.event.head_commit.message == 'release: authorize signed 0.1.3-dev V2 graphics prerelease'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,12 +33,17 @@ jobs:
       - name: Verify authorized source and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == 21e19ff6372f9caaaf57bff901daa689cb4ca7f9 ]]
-          [[ "$(git diff --name-only HEAD^ HEAD)" == .github/workflows/signed-prerelease.yml ]]
-          grep -F "versionName '0.1.2-dev'" app/build.gradle
+          [[ "$(git rev-parse HEAD^)" == 8cb666e0d020479b7d6a3098bb46226175ac17d3 ]]
+          while IFS= read -r path; do
+            case "$path" in
+              .github/workflows/signed-prerelease.yml|app/build.gradle|app/src/main/java/com/archimede/drivedab/MainActivity.java|app/src/main/java/com/archimede/drivedab/NightSkin.java|scripts/night-v2-check.py|graphics/dab-v2/*) ;;
+              *) echo "::error::Unexpected changed file: $path"; exit 1;;
+            esac
+          done < <(git diff --name-only HEAD^ HEAD)
+          grep -F "versionName '0.1.3-dev'" app/build.gradle
           gradle --no-daemon :radio:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
       - name: Validate Python smoke test syntax
-        run: python3 -m py_compile scripts/smoke-test.py
+        run: python3 -m py_compile scripts/smoke-test.py scripts/night-v2-check.py
       - name: Sign and verify APK
         env:
           KEYSTORE_B64: ${{ secrets.DRIVEDAB_KEYSTORE_BASE64 }}
@@ -58,13 +63,13 @@ jobs:
           [[ "$pin" == d9022445af445021277c94e90bbd96d1091ca28a09350a3cab0b473e2088e666 ]] || { echo "::error::Keystore certificate pin mismatch"; exit 1; }
           echo "JKS and certificate SHA-256 verified: $pin"
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          apk=DriveDAB-0.1.2-dev-test.apk
+          apk=DriveDAB-0.1.3-dev-test.apk
           "$tools/apksigner" sign --ks-type JKS --ks "$RUNNER_TEMP/drivedab.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" app/build/outputs/apk/debug/app-debug.apk
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/cert.txt"
           [[ "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/cert.txt")" == 1 ]]
           grep -Fx 'Signer #1 certificate SHA-256 digest: d9022445af445021277c94e90bbd96d1091ca28a09350a3cab0b473e2088e666' "$RUNNER_TEMP/cert.txt"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-          grep -F "package: name='com.archimede.drivedab' versionCode='3' versionName='0.1.2-dev'" "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.archimede.drivedab' versionCode='4' versionName='0.1.3-dev'" "$RUNNER_TEMP/badging.txt"
           grep -Fx "sdkVersion:'26'" "$RUNNER_TEMP/badging.txt"
           grep -Fx "targetSdkVersion:'35'" "$RUNNER_TEMP/badging.txt"
           sha256sum "$apk" | tee "$apk.sha256"
@@ -73,8 +78,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Verify signed APK startup and navigation without tuner
+      - name: Verify signed upgrade, startup and navigation without tuner
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GH_TOKEN: ${{ github.token }}
         with:
           api-level: 35
           target: default
@@ -85,24 +92,33 @@ jobs:
           script: |
             adb shell wm size 720x1280
             adb shell wm density 320
-            adb install -r DriveDAB-0.1.2-dev-test.apk
-            adb shell pm clear com.archimede.drivedab
+            mkdir -p "$RUNNER_TEMP/previous"
+            gh release download v0.1.2-dev --repo "$GITHUB_REPOSITORY" --pattern 'DriveDAB-0.1.2-dev-test.apk' --dir "$RUNNER_TEMP/previous"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/previous/DriveDAB-0.1.2-dev-test.apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: d9022445af445021277c94e90bbd96d1091ca28a09350a3cab0b473e2088e666'
+            adb install -r "$RUNNER_TEMP/previous/DriveDAB-0.1.2-dev-test.apk"
+            adb shell am start -W -n com.archimede.drivedab/.MainActivity
+            adb shell "run-as com.archimede.drivedab sh -c 'mkdir -p files && echo dab_upgrade_preserved > files/upgrade_marker'"
+            adb shell am force-stop com.archimede.drivedab
+            adb install -r DriveDAB-0.1.3-dev-test.apk
+            adb shell run-as com.archimede.drivedab cat files/upgrade_marker | tr -d '\r' | grep -Fx dab_upgrade_preserved
+            adb shell dumpsys package com.archimede.drivedab | grep -F 'versionCode=4'
             adb logcat -c
             adb shell am start -W -n com.archimede.drivedab/.MainActivity
             python3 scripts/smoke-test.py
+            python3 scripts/night-v2-check.py
       - name: Publish and verify prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v0.1.2-dev
-          apk=DriveDAB-0.1.2-dev-test.apk
+          tag=v0.1.3-dev
+          apk=DriveDAB-0.1.3-dev-test.apk
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/feature/modular-radio-0.1.0" --jq .object.sha)" == "$GITHUB_SHA" ]]
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "::error::Release already exists; refusing overwrite"
             exit 1
           fi
-          gh release create "$tag" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --prerelease --title "DriveDAB 0.1.2-dev — visual test" --notes "Permanently signed debug test build for Samsung visual validation. DAB-QA-002 graphical approval pending manual Samsung test; automated visual QA suspended as release gate, signed APK functional smoke test required. No verified tuner reception or audio. Google Drive APK mirror deferred."
+          gh release create "$tag" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --prerelease --title "DriveDAB 0.1.3-dev — visual test" --notes "Permanently signed experimental V2 night-player build for Samsung. DAB-QA-002 remains open; visual fidelity and graphical demo-residue review pending. Previous-version in-place upgrade and functional emulator checks required. No verified tuner reception or QS8 physical test. Google Drive APK mirror deferred."
           gh release view "$tag" --json isPrerelease,isDraft,assets,url
           mkdir "$RUNNER_TEMP/release-check"
           gh release download "$tag" --pattern "$apk" --pattern "$apk.sha256" --dir "$RUNNER_TEMP/release-check"

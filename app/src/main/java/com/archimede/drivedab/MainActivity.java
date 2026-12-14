@@ -22,6 +22,11 @@ public final class MainActivity extends Activity {
     private LinearLayout root, body, stationRows;
     private int fg,secondary,base,metal,edge;
     private final int red=0xffd71920;
+    private NightSkin nightSkin;
+    private boolean nightPlayer(){return night&&screen==0;}
+    private NightSkin skin(){if(nightSkin==null)nightSkin=new NightSkin(this);return nightSkin;}
+    private void nightPanel(View v,String name){if(nightPlayer()){v.setBackground(skin().panel(name));v.setElevation(0);}}
+    private void nightWeight(View v,float weight){if(nightPlayer()&&v.getLayoutParams() instanceof LinearLayout.LayoutParams){LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)v.getLayoutParams();p.height=-2;p.weight=weight;v.setLayoutParams(p);}}
     @Override public void onCreate(Bundle b){
         super.onCreate(b);store=new LocalStore(this);night=store.isNight();
         if(b!=null){screen=b.getInt("screen");favoritesOnly=b.getBoolean("favorites");descending=b.getBoolean("descending");query=b.getString("query","");}
@@ -46,7 +51,8 @@ public final class MainActivity extends Activity {
     }
     private void glyph(Button b,String label,String kind,boolean top,int size,boolean accent){
         b.setText(label);b.setContentDescription(label.isEmpty()?b.getContentDescription():label);
-        GtGlyph g=new GtGlyph(kind,b.isEnabled()?(accent?0xffef1722:fg):secondary);
+        Drawable g=nightPlayer()?skin().playbackGlyph(kind,b.isEnabled()):null;
+        if(g==null)g=new GtGlyph(kind,b.isEnabled()?(accent?0xffef1722:fg):secondary);
         g.setBounds(0,0,dp(size),dp(size));
         if(top)b.setCompoundDrawables(null,g,null,null);else if(label.isEmpty())b.setCompoundDrawables(null,g,null,null);else b.setCompoundDrawables(g,null,null,null);
         b.setCompoundDrawablePadding(dp(3));b.setGravity(Gravity.CENTER);
@@ -73,7 +79,7 @@ public final class MainActivity extends Activity {
         fg=night?0xfff2f2f2:0xff17191c;secondary=night?0xffb5b8bc:0xff4a5056;base=night?0xff090b0d:0xfff0f1f3;metal=night?0xff292c30:0xffd9dce0;edge=night?0xffa4a8ac:0xff71767c;
         final boolean immersive=night&&screen==0;
         getWindow().setStatusBarColor(base);getWindow().setNavigationBarColor(base);
-        root=column();root.setBackground(new CarbonDrawable(night,getResources().getDisplayMetrics().density));root.setPadding(dp(5),dp(3),dp(5),dp(4));
+        root=column();root.setBackground(immersive?skin().texture():new CarbonDrawable(night,getResources().getDisplayMetrics().density));root.setPadding(dp(5),dp(3),dp(5),dp(4));
         root.setOnApplyWindowInsetsListener((v,insets)->{
             if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(immersive?WindowInsets.Type.displayCutout():WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(dp(5)+i.left,dp(3)+i.top,dp(5)+i.right,dp(4)+i.bottom);}
             return insets;
@@ -99,7 +105,7 @@ public final class MainActivity extends Activity {
         brand.setMinimumHeight(dp(48));brand.setContentDescription("DriveDAB, torna al player");brand.setOnClickListener(v->go(0,false));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));header.setBackground(metal(false,false));header.setPadding(dp(12),dp(4),dp(9),dp(4));
         TextView dab=centered("DAB+",14,fg,true);dab.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC));dab.setBackground(metal(false,false));dab.setPadding(dp(8),dp(2),dp(8),dp(2));header.addView(dab);
-        if(night&&screen==0){word.setTextSize(24);slash.setTextSize(24);tag.setTextSize(10);header.setPadding(dp(10),dp(1),dp(8),dp(1));}
+        if(nightPlayer()){nightPanel(header,"header-shell");dab.setBackgroundColor(Color.TRANSPARENT);word.setTextSize(24);slash.setTextSize(24);tag.setTextSize(10);header.setMinimumHeight(scaled(55));header.setPadding(dp(10),dp(3),dp(8),dp(3));}
         root.addView(header);rule(root);
     }
     private void dock(){
@@ -109,6 +115,7 @@ public final class MainActivity extends Activity {
         Button scan=button("Scansione",engine.state().supports(TunerBackend.Capability.SCAN),()->{go(1,false);engine.scan();});glyph(scan,"Scansione","antenna",true,24,false);weighted(dock,scan);divider(dock);
         Button settings=button("Impostazioni",true,()->go(2,false));glyph(settings,"Impostazioni","gear",true,24,false);settings.setBackground(metal(screen==2,false));weighted(dock,settings);
         for(Button item:new Button[]{stations,favorites,scan,settings}){item.setMinHeight(scaled(night&&screen==0?52:64));item.setTextSize(12);item.setPadding(dp(1),dp(4),dp(1),dp(4));}
+        if(nightPlayer()){nightPanel(dock,"dock-shell");dock.setPadding(dp(4),dp(3),dp(4),dp(3));for(Button item:new Button[]{stations,favorites,scan,settings}){item.setBackground(skin().transparentControl());item.setElevation(0);item.setPadding(dp(1),dp(4),dp(1),dp(4));}}
         root.addView(dock);
     }
     private void usbStatus(LinearLayout parent){
@@ -125,32 +132,34 @@ public final class MainActivity extends Activity {
         if(compact){body.setPadding(0,0,0,0);}
         usbStatus(body);
         TunerBackend.Snapshot s=engine.state();RadioMetadata m=engine.metadata();Station current=currentStation(m);
-        LinearLayout hero=card(body);if(compact){hero.setPadding(dp(6),dp(4),dp(6),dp(4));LinearLayout.LayoutParams hp=(LinearLayout.LayoutParams)hero.getLayoutParams();hp.setMargins(0,dp(2),0,dp(2));hero.setLayoutParams(hp);}LinearLayout split=row();split.setGravity(Gravity.TOP);
-        LinearLayout cover=column();cover.setGravity(Gravity.CENTER);cover.setBackground(metal(false,false));cover.setPadding(dp(3),dp(3),dp(3),dp(3));
+        LinearLayout hero=card(body);if(compact){nightPanel(hero,"hero-shell");hero.setGravity(Gravity.CENTER_VERTICAL);hero.setPadding(dp(6),dp(4),dp(6),dp(4));LinearLayout.LayoutParams hp=(LinearLayout.LayoutParams)hero.getLayoutParams();hp.setMargins(0,dp(2),0,dp(2));hero.setLayoutParams(hp);}LinearLayout split=row();split.setGravity(Gravity.TOP);
+        LinearLayout cover=column();cover.setGravity(Gravity.CENTER);cover.setBackground(metal(false,false));if(compact)nightPanel(cover,"cover-shell");cover.setPadding(dp(3),dp(3),dp(3),dp(3));
         Bitmap artwork=null;if(m!=null){byte[] slide=m.slideshow();if(slide!=null&&slide.length<=1024*1024)artwork=BitmapFactory.decodeByteArray(slide,0,slide.length);}
         if(artwork!=null){ImageView iv=new ImageView(this);iv.setImageBitmap(artwork);iv.setScaleType(ImageView.ScaleType.FIT_CENTER);iv.setContentDescription("Immagine ricevuta via DAB");cover.addView(iv,new LinearLayout.LayoutParams(-1,-1));}
         else {add(centered("DAB+",28,secondary,true),cover);add(centered("Nessuna immagine",11,secondary,false),cover);}
-        LinearLayout.LayoutParams coverParams=new LinearLayout.LayoutParams(0,scaled(compact?116:142),compact?0.48f:0.43f);coverParams.setMargins(0,0,dp(8),0);split.addView(cover,coverParams);
+        int coverHeight=compact?Math.max(dp(112),Math.min(Math.round((getResources().getDisplayMetrics().widthPixels-dp(42))*.48f),Math.round(getResources().getDisplayMetrics().heightPixels*.24f))):scaled(142);
+        LinearLayout.LayoutParams coverParams=new LinearLayout.LayoutParams(0,coverHeight,compact?0.48f:0.43f);coverParams.setMargins(0,0,dp(8),0);split.addView(cover,coverParams);
         LinearLayout info=column();add(text(current==null?"Nessuna stazione":current.name(),compact?20:24,fg,true),info);
         add(text("DAB+  |  Ensemble: "+(current==null?"—":current.ensemble()),12,secondary,false),info);
         add(text("Canale: —",14,fg,true),info);rule(info);
         add(text("In onda ora:",12,secondary,false),info);add(text(m!=null&&m.dls()!=null?m.dls():"Metadati non disponibili",15,fg,true),info);
         if(compact){for(int i=0;i<info.getChildCount();i++){View v=info.getChildAt(i);if(v instanceof TextView){TextView t=(TextView)v;t.setIncludeFontPadding(false);t.setMaxLines(2);t.setEllipsize(android.text.TextUtils.TruncateAt.END);}}}
-        split.addView(info,new LinearLayout.LayoutParams(0,-2,compact?0.52f:0.57f));hero.addView(split);
-        LinearLayout quality=card(body);if(compact){quality.setPadding(dp(6),dp(3),dp(6),dp(3));LinearLayout.LayoutParams qp=(LinearLayout.LayoutParams)quality.getLayoutParams();qp.setMargins(0,dp(2),0,dp(2));quality.setLayoutParams(qp);}LinearLayout meters=row();LinearLayout signal=column();add(text("Segnale",12,fg,true),signal);add(text(m!=null&&m.cer()!=null?"CER "+m.cer():"—",15,secondary,true),signal);
+        split.addView(info,new LinearLayout.LayoutParams(0,-2,compact?0.52f:0.57f));hero.addView(split);if(compact)nightWeight(hero,4f);
+        LinearLayout quality=card(body);if(compact){nightPanel(quality,"telemetry-shell");quality.setGravity(Gravity.CENTER_VERTICAL);quality.setPadding(dp(6),dp(3),dp(6),dp(3));LinearLayout.LayoutParams qp=(LinearLayout.LayoutParams)quality.getLayoutParams();qp.setMargins(0,dp(2),0,dp(2));quality.setLayoutParams(qp);}LinearLayout meters=row();LinearLayout signal=column();add(text("Segnale",12,fg,true),signal);add(text(m!=null&&m.cer()!=null?"CER "+m.cer():"—",15,secondary,true),signal);
         LinearLayout bars=row();for(int j=0;j<7;j++){View bar=new View(this);bar.setBackgroundColor(edge);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(4+j*2),1);bp.gravity=Gravity.BOTTOM;bp.setMargins(dp(1),0,dp(1),0);bars.addView(bar,bp);}bars.setContentDescription("Scala inattiva; nessun livello calibrato disponibile");signal.addView(bars);weighted(meters,signal);divider(meters);
         LinearLayout snr=column();add(text("Qualità (SNR)   "+(m!=null&&m.snrDb()!=null?m.snrDb()+" dB":"—"),12,fg,true),snr);View track=new View(this);track.setBackgroundColor(edge);snr.addView(track,new LinearLayout.LayoutParams(-1,dp(5)));weighted(meters,snr,1.4f);quality.addView(meters);rule(quality);
         LinearLayout data=row();weighted(data,text("Servizio:\n"+(current==null?"—":current.name()),12,fg,true));weighted(data,text("Ensemble:\n"+(current==null?"—":current.ensemble()),12,fg,true));weighted(data,text("Bitrate:\n"+(m!=null&&m.bitrateKbps()!=null?m.bitrateKbps()+" kbit/s":"—"),12,fg,true));quality.addView(data);if(compact){for(LinearLayout line:new LinearLayout[]{meters,data}){for(int i=0;i<line.getChildCount();i++){View v=line.getChildAt(i);if(v.getLayoutParams() instanceof LinearLayout.LayoutParams){LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)v.getLayoutParams();p.topMargin=0;p.bottomMargin=0;v.setLayoutParams(p);}}}}
+        if(compact)nightWeight(quality,2f);
         LinearLayout controls=row();controls.setGravity(Gravity.CENTER);
-        Button previous=button("",false,()->{});previous.setContentDescription("Stazione precedente non disponibile");glyph(previous,"","previous",true,32,false);previous.setMinHeight(scaled(compact?48:54));weighted(controls,previous);
-        boolean stop=s.supports(TunerBackend.Capability.STOP);Button center=button("",stop,engine::stop);center.setContentDescription(stop?"Arresta riproduzione":"Riproduzione non disponibile");glyph(center,"",stop?"stop":"play",true,36,false);center.setBackground(metal(true,true));
+        Button previous=button("",false,()->{});previous.setContentDescription("Stazione precedente non disponibile");glyph(previous,"","previous",true,32,false);previous.setMinHeight(scaled(compact?48:54));if(compact){nightPanel(previous,"playback-left-shell");previous.setPadding(dp(4),dp(4),dp(4),dp(4));}weighted(controls,previous);
+        boolean stop=s.supports(TunerBackend.Capability.STOP);Button center=button("",stop,engine::stop);center.setContentDescription(stop?"Arresta riproduzione":"Riproduzione non disponibile");glyph(center,"",stop?"stop":"play",true,36,false);center.setBackground(metal(true,true));if(compact){nightPanel(center,"playback-center-ring");center.setPadding(dp(4),dp(4),dp(4),dp(4));}
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(scaled(compact?64:84),scaled(compact?64:84));cp.setMargins(dp(6),dp(compact?1:5),dp(6),dp(compact?1:5));controls.addView(center,cp);
-        Button next=button("",false,()->{});next.setContentDescription("Stazione successiva non disponibile");glyph(next,"","next",true,32,false);next.setMinHeight(scaled(compact?48:54));weighted(controls,next);body.addView(controls);
-        LinearLayout shortcuts=row();Button heart=button("Preferiti",compact||current!=null,()->{if(current!=null){if(engine.catalog().toggleFavorite(current.key()))render();}else if(compact)go(1,true);});glyph(heart,"Preferiti","heart",false,23,true);weighted(shortcuts,heart);Button scan=button("Scansione",s.supports(TunerBackend.Capability.SCAN),engine::scan);glyph(scan,"Scansione","antenna",false,23,false);weighted(shortcuts,scan);body.addView(shortcuts);
+        Button next=button("",false,()->{});next.setContentDescription("Stazione successiva non disponibile");glyph(next,"","next",true,32,false);next.setMinHeight(scaled(compact?48:54));if(compact){nightPanel(next,"playback-right-shell");next.setPadding(dp(4),dp(4),dp(4),dp(4));}weighted(controls,next);body.addView(controls);if(compact)nightWeight(controls,1.5f);
+        LinearLayout shortcuts=row();Button heart=button("Preferiti",compact||current!=null,()->{if(current!=null){if(engine.catalog().toggleFavorite(current.key()))render();}else if(compact)go(1,true);});glyph(heart,"Preferiti","heart",false,23,true);weighted(shortcuts,heart);Button scan=button("Scansione",s.supports(TunerBackend.Capability.SCAN),engine::scan);glyph(scan,"Scansione","antenna",false,23,false);weighted(shortcuts,scan);if(compact){nightPanel(shortcuts,"actions-shell");shortcuts.setPadding(dp(3),dp(1),dp(3),dp(1));for(Button item:new Button[]{heart,scan}){item.setBackground(skin().transparentControl());item.setElevation(0);item.setPadding(dp(4),dp(3),dp(4),dp(3));}}body.addView(shortcuts);if(compact)nightWeight(shortcuts,.6f);
         if(compact)nightPlayerPresets(root);else presets(body);
     }
     private void nightPlayerPresets(LinearLayout parent){
-        LinearLayout strip=card(parent);strip.setPadding(dp(6),dp(3),dp(6),dp(3));
+        LinearLayout strip=card(parent);strip.setBackgroundColor(Color.TRANSPARENT);strip.setElevation(0);strip.setPadding(dp(6),dp(3),dp(6),dp(3));
         LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)strip.getLayoutParams();p.setMargins(0,dp(2),0,dp(2));strip.setLayoutParams(p);
         add(text("///  Preferiti",15,fg,true),strip);
         List<Station> favorites=engine.catalog().favorites();LinearLayout slots=row();
@@ -158,7 +167,9 @@ public final class MainActivity extends Activity {
             final Station favorite=i<favorites.size()?favorites.get(i):null;
             Button slot=button(favorite==null?"—":favorite.name(),favorite!=null&&engine.state().supports(TunerBackend.Capability.TUNE),()->engine.tune(favorite));
             slot.setContentDescription(favorite==null?"Slot preferito vuoto "+(i+1):favorite.name());
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(1),0,dp(1),0);slots.addView(slot,lp);
+            nightPanel(slot,"favorite-"+(i+1)+"-shell");slot.setTextSize(11);slot.setMaxLines(2);slot.setEllipsize(android.text.TextUtils.TruncateAt.END);slot.setPadding(dp(3),dp(3),dp(3),dp(3));
+            int slotHeight=Math.max(dp(48),Math.min(scaled(60),Math.round(getResources().getDisplayMetrics().heightPixels*.095f)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,slotHeight,1);lp.setMargins(dp(1),0,dp(1),0);slots.addView(slot,lp);
         }
         strip.addView(slots);
     }
