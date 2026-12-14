@@ -22,34 +22,61 @@ def nodes():
             last=str(exc)[:160]
             print('UI hierarchy attempt '+str(attempt+1)+'/4 failed; '+last,flush=True)
     raise AssertionError('No valid fresh accessibility hierarchy: '+str(last))
-def expect(value):
-    deadline=time.monotonic()+25
+PACKAGE='com.archimede.drivedab'
+def current_focus():
+    window=adb('shell','dumpsys','window')
+    return next((line.strip() for line in window.splitlines() if 'mCurrentFocus=' in line),'')
+def app_nodes():
+    # A valid XML can still describe a transient system overlay. Never treat
+    # a partially visible app as a completed startup/navigation assertion.
+    deadline=time.monotonic()+35
+    dismissed=False
+    last=''
     while True:
         ns=nodes()
-        if any(n.get('package')=='com.archimede.drivedab' and value in n.get('text','') for n in ns):
-            break
-        if any(n.get('package')=='android' and n.get('text')=='Viewing full screen' for n in ns):
-            focus=adb('shell','dumpsys','window')
+        focus=current_focus()
+        last=focus
+        if 'Application Not Responding:' in focus or 'Application Error:' in focus:
+            raise AssertionError('Unexpected error window: '+focus)
+        if 'ImmersiveModeConfirmation' in focus:
             buttons=[n for n in ns if n.get('package')=='android' and n.get('text')=='Got it' and n.get('enabled')=='true' and n.get('clickable')=='true']
-            if 'ImmersiveModeConfirmation' in next((line for line in focus.splitlines() if 'mCurrentFocus=' in line),'') and len(buttons)==1:
+            if not dismissed and len(buttons)==1:
                 x1,y1,x2,y2=map(int,re.findall(r'\d+',buttons[0].get('bounds','')))
                 adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
+                dismissed=True
+                print('Confirmed Android fullscreen education dismissed',flush=True)
+        elif PACKAGE in focus:
+            app=[n for n in ns if n.get('package')==PACKAGE]
+            if app:
+                assert adb('shell','pidof',PACKAGE).strip()
+                assert PACKAGE not in adb('logcat','-d','-b','crash')
+                return app
         if time.monotonic()>=deadline:
-            print(repr([(n.get('package'),n.get('text'),n.get('bounds')) for n in ns]),flush=True)
-            print(adb('shell','dumpsys','window'),flush=True)
-            raise AssertionError('Missing UI state: '+value)
-    assert not any('Radio GT Italia' in n.get('text','') for n in ns)
-    assert adb('shell','pidof','com.archimede.drivedab').strip()
-    print('PASS UI: '+value, flush=True)
+            raise AssertionError('No fresh foreground app hierarchy: '+last)
+def expect(value,also_usb=False):
+    deadline=time.monotonic()+35
+    while True:
+        ns=app_nodes()
+        texts=[n.get('text','') for n in ns]
+        main=any(value in t for t in texts)
+        usb=any('Non collegato' in t or 'Host assente' in t for t in texts)
+        if main and (not also_usb or usb):
+            assert not any('Radio GT Italia' in t for t in texts)
+            print('PASS UI: '+value,flush=True)
+            if also_usb:
+                print('PASS UI: real no-tuner USB state in same foreground snapshot',flush=True)
+            return
+        if time.monotonic()>=deadline:
+            print('Observed app texts: '+repr([t for t in texts if t][:20]),flush=True)
+            raise AssertionError('Missing UI state: '+value+(' and no-tuner USB' if also_usb else ''))
 def tap(value):
-    ns=nodes()
+    ns=app_nodes()
     matches=[n for n in ns if n.get('package')=='com.archimede.drivedab' and n.get('text')==value and n.get('enabled')=='true' and n.get('clickable')=='true']
     assert matches, 'Missing enabled control: '+value
     bounds=list(map(int,re.findall(r'\d+',matches[-1].get('bounds',''))))
     adb('shell','input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
 try:
-    expect('Nessuna stazione')
-    assert any('Non collegato' in n.get('text','') or 'Host assente' in n.get('text','') for n in nodes())
+    expect('Nessuna stazione',also_usb=True)
     tap('Impostazioni')
     expect('Modalità diurna')
     tap('Modalità diurna')

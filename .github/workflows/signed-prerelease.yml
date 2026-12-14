@@ -8,7 +8,7 @@ permissions:
 jobs:
   publish:
     if: >-
-      github.event.before == 'd1867768d776d5e3f7063bbafbb539c907cdb3c2' && github.event.head_commit.message == 'release: authorize signed 0.1.8-dev four visual refinements'
+      github.event.before == '7a71f938eae40c9a0ca40579faf96cf8fbefb058' && github.event.head_commit.message == 'release: retry signed 0.1.8-dev with foreground USB assertion'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,7 +33,7 @@ jobs:
       - name: Verify authorized source and build
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == d1867768d776d5e3f7063bbafbb539c907cdb3c2 ]]
+          [[ "$(git rev-parse HEAD^)" == 7a71f938eae40c9a0ca40579faf96cf8fbefb058 ]]
           while IFS= read -r path; do
             case "$path" in
               .github/workflows/signed-prerelease.yml|app/build.gradle|app/src/main/java/com/archimede/drivedab/MainActivity.java|app/src/main/java/com/archimede/drivedab/NightSkin.java|app/src/main/java/com/archimede/drivedab/UnifiedNightLayout.java|app/src/main/java/com/archimede/drivedab/UnifiedNightGeometry.java|app/src/main/java/com/archimede/drivedab/CleanCarbon.java|app/src/test/java/com/archimede/drivedab/UnifiedNightGeometryTest.java|scripts/RefineUnifiedSkin.java|scripts/night-v2-check.py|scripts/night-unified-check.py|scripts/smoke-test.py|scripts/emulator_focus.py|graphics/dab-v2/*|graphics/dab-unified/*) ;;
