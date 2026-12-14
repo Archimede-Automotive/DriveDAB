@@ -143,6 +143,48 @@ public class RefineUnifiedSkin {
         }
         System.out.println("Cover red residue: "+count+" pixels neutralized; luminance/geometry preserved");
     }
+    // Two small visible highlights on the otherwise continuous right cover rim
+    // observed on the Samsung 0.1.6 screenshot. Compare only along the same rim.
+    private void cleanCoverLightSpecks(){
+        int count=0;
+        for(double[] band:new double[][]{{179,191},{212,225}}){
+            int y0=y(band[0]),y1=y(band[1]),x0=x(154),x1=x(158);
+            int[] column=out.getRGB(x0,y0-20,x1-x0,y1-y0+40,null,0,x1-x0);
+            int width=x1-x0;
+            for(int yy=y0;yy<y1;yy++)for(int xx=x0;xx<x1;xx++){
+                int i=(yy-y0+20)*width+xx-x0,p=column[i],v=lum(p);
+                int[] near=new int[8];int j=0;
+                for(int d:new int[]{-16,-12,-8,-4,4,8,12,16})near[j++]=lum(column[i+d*width]);
+                Arrays.sort(near);int med=(near[3]+near[4])/2;
+                if(v>65&&v>med+19&&near[6]-near[1]<23){
+                    // Preserve the vertical chrome profile and remove isolated excess only.
+                    int z=Math.min(v,med+3);put(xx,yy,rgb(z,z,z));count++;
+                }
+            }
+        }
+        if(count>750)throw new IllegalStateException("Cover highlight correction exceeded local bound");
+        System.out.println("Cover rim isolated highlights: "+count+" pixels corrected");
+    }
+    private void softenFirstFavoriteHalo(){
+        // Only the diffuse OUTER margin; do not alter any slot's chrome contour.
+        int count=0;
+        for(int yy=y(492);yy<y(562);yy++)for(int xx=x(6);xx<x(79);xx++){
+            boolean outer=xx<x(9)||xx>=x(76)||yy<y(495)||yy>=y(559);
+            if(!outer)continue;
+            int c=out.getRGB(xx,yy),v=lum(c);
+            if(v<16||v>72||Math.max(r(c),Math.max(g(c),b(c)))-Math.min(r(c),Math.min(g(c),b(c)))>18)continue;
+            int offset=xx-x(9);
+            int other1=lum(out.getRGB(x(79)+offset,yy));
+            int other2=lum(out.getRGB(x(149)+offset,yy));
+            int other3=lum(out.getRGB(x(219)+offset,yy));
+            int[] peers={other1,other2,other3};Arrays.sort(peers);
+            if(v<=peers[1]+10)continue;
+            int delta=Math.min(9,Math.max(1,(v-peers[1])/3));
+            put(xx,yy,rgb(r(c)-delta,g(c)-delta,b(c)-delta));count++;
+        }
+        if(count>3000)throw new IllegalStateException("Favorite halo correction exceeded local bound");
+        System.out.println("First favorite diffuse halo: "+count+" pixels softly balanced; chrome unchanged");
+    }
     private static int distance(int a,int b){
         return Math.abs(r(a)-r(b))+Math.abs(g(a)-g(b))+Math.abs(b(a)-b(b));
     }
@@ -189,6 +231,8 @@ public class RefineUnifiedSkin {
         if(src==null||src.getWidth()!=W||src.getHeight()!=H)throw new IllegalStateException("Pinned skin dimensions");
         RefineUnifiedSkin s=new RefineUnifiedSkin(src);s.refine();
         s.cleanCoverRightEdge();
+        s.cleanCoverLightSpecks();
+        s.softenFirstFavoriteHalo();
         s.selectCarbon(new File(args[2]));
         if(s.changed.cardinality()>W*H*.035)throw new IllegalStateException("Excessive modification of frozen baseline: "+s.changed.cardinality());
         for(int yy=0;yy<H;yy++)for(int xx=0;xx<W;xx++)

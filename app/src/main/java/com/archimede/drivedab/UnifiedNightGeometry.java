@@ -3,12 +3,12 @@ package com.archimede.drivedab;
 /** Source-space mapping shared by raster and Android children. Never stretch a control. */
 final class UnifiedNightGeometry {
     static final int WIDTH=941, HEIGHT=1672;
-    // Safe intervals: after USB, hero, telemetry, favorites heading and presets.
-    // USB receives no extra space; the dock gap is deliberately kept compact.
+    // Safe intervals after USB, hero, telemetry, actions, favorites heading and presets.
+    // Share extra height among five intervals; never extend USB or touch controls.
     // These are the only places where additional vertical material is allowed.
-    static final float[] GAP_START={79f,255f,338f,490f,560f};
-    static final float[] GAP_END={81f,260f,344f,494f,573f};
-    static final float[] WEIGHT={0f,.35f,.35f,.18f,.12f};
+    static final float[] GAP_START={79f,255f,338f,476f,490f,560f};
+    static final float[] GAP_END={81f,260f,344f,477f,494f,573f};
+    static final float[] WEIGHT={0f,.27f,.27f,.19f,.16f,.11f};
     final int[] starts=new int[GAP_START.length], ends=new int[GAP_START.length];
     final float[] extras=new float[GAP_START.length];
     final float scale, left, right, extraHeight;

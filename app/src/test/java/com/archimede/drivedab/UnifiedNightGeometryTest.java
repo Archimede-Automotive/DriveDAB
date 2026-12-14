@@ -24,7 +24,8 @@ public class UnifiedNightGeometryTest {
         for(int[] size:new int[][]{{720,1280},{720,1600},{1080,2400},{600,1024},{800,1280}}){
             UnifiedNightGeometry g=new UnifiedNightGeometry(size[0],size[1]);
             assertEquals(0,g.extras[0],.001);
-            assertTrue(g.extras[g.extras.length-1]<=g.extraHeight*.121f+.001f);
+            assertTrue(g.extras[g.extras.length-1]<=g.extraHeight*.111f+.001f);
+            for(float extra:g.extras)assertTrue(extra<=g.extraHeight*.271f+.001f);
             float sum=0;
             for(float extra:g.extras)sum+=extra;
             assertEquals(g.extraHeight,sum,.05);

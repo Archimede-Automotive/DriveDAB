@@ -65,7 +65,7 @@ final class UnifiedNightLayout extends ViewGroup {
         if(geometry==null||geometry.scale<=0)return;
         // Only the uncovered areas reveal the verified carbon sample. Every
         // source scanline is drawn exactly once; no decorative band is repeated.
-        carbon.draw(canvas,0,0,getWidth(),getHeight(),geometry.scale);
+        carbon.draw(canvas,0,0,getWidth(),getHeight(),geometry.scale,getLeft(),getTop());
         int last=0;
         for(int i=0;i<geometry.starts.length;i++){
             if(geometry.extras[i]<=0f)continue;
@@ -73,6 +73,7 @@ final class UnifiedNightLayout extends ViewGroup {
             float after=geometry.sourceY(split);
             float before=after-geometry.extras[i];
             band(canvas,last,split,geometry.sourceY(last),before);
+            carbon.drawGap(canvas,geometry.left,before,geometry.right,after,geometry.scale,split,getLeft(),getTop());
             last=split;
         }
         band(canvas,last,skin.getHeight(),geometry.sourceY(last),geometry.sourceY(skin.getHeight()));
