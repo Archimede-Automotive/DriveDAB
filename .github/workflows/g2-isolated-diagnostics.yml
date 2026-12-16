@@ -8,7 +8,7 @@ permissions:
 jobs:
   diagnose:
     if: >-
-      github.event.before == '97aa7947363c5733cc31848eb3e134940757cf61' && github.event.head_commit.message == 'test: validate raw instrumentation results in targeted G2 probes'
+      github.event.before == '6c83e1ef61fca6dcde8c9444d19b25f74aea8770' && github.event.head_commit.message == 'test: isolate PCM foreground prerequisite with verified setup'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -19,12 +19,12 @@ jobs:
       - name: Validate diagnostic-only changes
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD^)" == 97aa7947363c5733cc31848eb3e134940757cf61 ]]
+          [[ "$(git rev-parse HEAD^)" == 6c83e1ef61fca6dcde8c9444d19b25f74aea8770 ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           git diff --exit-code 0d9f2e051ed4297934d4fce427e3a63d306e78c0 HEAD -- app radio usb graphics settings.gradle build.gradle gradle.properties
           python3 scripts/test_g2_focus.py
           python3 scripts/test_g2_instrumentation.py
-          python3 -m py_compile scripts/g2_focus.py scripts/smoke-test.py scripts/g2-network-host.py scripts/g2-diagnostic-run.py
+          python3 -m py_compile scripts/g2_focus.py scripts/smoke-test.py scripts/g2-network-host.py scripts/g2-diagnostic-run.py scripts/g2-pcm-focus-prep.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,4 +51,4 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 scripts/g2-diagnostic-run.py --phase probes
+          script: python3 scripts/g2-diagnostic-run.py --phase pcm

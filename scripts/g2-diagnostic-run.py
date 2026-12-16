@@ -16,6 +16,10 @@ def launch():
     adb('shell','am','start','-W','-n','com.archimede.drivedab/.MainActivity')
     run('python3','scripts/emulator_focus.py',timeout=90)
 def instrumentation(mode):
+    if mode=='engine':
+        # Complete first-launch fullscreen education before instrumentation restarts the app.
+        launch()
+        run('python3','scripts/g2-pcm-focus-prep.py',timeout=150)
     p=subprocess.run(['adb','shell','am','instrument','-w','-r','-e','mode',mode,'com.archimede.drivedab.test/com.archimede.drivedab.qa.G2Probe'],capture_output=True,text=True,timeout=240)
     print(p.stdout,flush=True)
     if p.stderr:print(p.stderr[-500:],flush=True)
@@ -38,7 +42,7 @@ def live():
     run('python3','scripts/smoke-test.py','--phase','live',timeout=300)
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('--phase',choices=('all','probes'),default='all')
+    parser.add_argument('--phase',choices=('all','probes','pcm'),default='all')
     args=parser.parse_args()
     adb('shell','wm','size','720x1280')
     adb('shell','wm','density','320')
@@ -52,7 +56,8 @@ if __name__=='__main__':
     stage('Media3_deterministic_local_audio',lambda:instrumentation('engine'))
     if args.phase=='all':
         stage('runner_DNS_HTTPS',lambda:run('python3','scripts/g2-network-host.py',timeout=120))
-    stage('emulator_DNS_Media3_HTTP',lambda:instrumentation('network'))
+    if args.phase!='pcm':
+        stage('emulator_DNS_Media3_HTTP',lambda:instrumentation('network'))
     if args.phase=='all':
         stage('real_stream_UI',live)
     print('G2 DIAGNOSTIC RESULTS '+repr(results),flush=True)

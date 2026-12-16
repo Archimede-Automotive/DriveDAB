@@ -2,6 +2,9 @@ package com.archimede.drivedab.qa;
 
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.os.ParcelFileDescriptor;
 import android.content.Context;
 import android.content.Intent;
 import android.net.ConnectivityManager;
@@ -55,14 +58,12 @@ public final class G2Probe extends Instrumentation {
     private void engine()throws Exception{
         Context c=getTargetContext();
         Activity foreground=startActivitySync(new Intent().setClassName(c,"com.archimede.drivedab.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        waitForIdleSync();
-        long focusDeadline=SystemClock.elapsedRealtime()+8000;
-        boolean[] focused=new boolean[1];
-        do{
-            runOnMainSync(()->focused[0]=foreground.hasWindowFocus());
-            if(!focused[0])SystemClock.sleep(100);
-        }while(!focused[0]&&SystemClock.elapsedRealtime()<focusDeadline);
-        require(focused[0],"Deterministic engine activity not foreground for audio focus");
+        try{
+            awaitForeground(foreground,c.getPackageName());
+        }catch(Exception|AssertionError e){
+            runOnMainSync(()->foreground.finish());
+            throw e;
+        }
         File f=new File(c.getCacheDir(),"g2-test-only-pcm.wav");
         // Test-only deterministic PCM. Not bundled with any application or catalog.
         int sampleRate=16000,samples=20*sampleRate,bytes=samples*2;
@@ -98,6 +99,62 @@ public final class G2Probe extends Instrumentation {
             runOnMainSync(()->foreground.finish());
             if(!f.delete()&&f.exists())throw new IOException("Cannot remove test PCM");
         }
+    }
+    /** Read actual focused window and resumed activity, not guesses about the overlay. */
+    private String focusEvidence(UiAutomation automation)throws IOException{
+        StringBuilder out=new StringBuilder();
+        try(BufferedReader reader=new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("dumpsys window"))))){
+            String line;while((line=reader.readLine())!=null){
+                if(line.contains("mCurrentFocus=")||line.contains("mFocusedApp="))out.append(line.trim()).append(" | ");
+            }
+        }
+        return out.toString();
+    }
+    private void awaitForeground(Activity activity,String packageName)throws Exception{
+        waitForIdleSync();
+        UiAutomation automation=getUiAutomation();
+        require(automation!=null,"UiAutomation unavailable");
+        long deadline=SystemClock.elapsedRealtime()+30000;
+        boolean dismissed=false;
+        String evidence="";
+        while(SystemClock.elapsedRealtime()<deadline){
+            boolean[] focused=new boolean[1];
+            runOnMainSync(()->focused[0]=activity.hasWindowFocus()&&!activity.isFinishing()&&!activity.isDestroyed());
+            evidence=focusEvidence(automation);
+            require(!evidence.contains("Application Not Responding:")&&!evidence.contains("Application Error:"),"Unexpected error window: "+evidence);
+            AccessibilityNodeInfo root=automation.getRootInActiveWindow();
+            if(root!=null){
+                try{
+                    String owner=String.valueOf(root.getPackageName());
+                    if(focused[0]&&packageName.equals(owner)&&evidence.contains(packageName)&&!evidence.contains("ImmersiveModeConfirmation")){
+                        SystemClock.sleep(300);
+                        boolean[] stable=new boolean[1];
+                        runOnMainSync(()->stable[0]=activity.hasWindowFocus()&&!activity.isFinishing()&&!activity.isDestroyed());
+                        String second=focusEvidence(automation);
+                        if(stable[0]&&second.equals(evidence)){
+                            status("PASS deterministic engine foreground, actual activity window focus and accessibility owner: "+evidence);
+                            return;
+                        }
+                    }
+                    // Only the known Android fullscreen education prompt is eligible.
+                    if(!dismissed&&"android".equals(owner)&&evidence.contains("ImmersiveModeConfirmation")){
+                        List<AccessibilityNodeInfo> nodes=root.findAccessibilityNodeInfosByText("Got it");
+                        List<AccessibilityNodeInfo> buttons=new ArrayList<>();
+                        for(AccessibilityNodeInfo node:nodes){
+                            if("android".equals(String.valueOf(node.getPackageName()))&&"Got it".equals(String.valueOf(node.getText()))&&node.isEnabled()&&node.isClickable())buttons.add(node);
+                        }
+                        if(buttons.size()==1){
+                            require(buttons.get(0).performAction(AccessibilityNodeInfo.ACTION_CLICK),"Android fullscreen confirmation click failed");
+                            dismissed=true;
+                            status("Dismissed confirmed Android fullscreen education in PCM setup");
+                        }
+                        for(AccessibilityNodeInfo node:nodes)node.recycle();
+                    }
+                }finally{root.recycle();}
+            }
+            SystemClock.sleep(250);
+        }
+        throw new AssertionError("Deterministic engine activity not foreground for audio focus; "+evidence);
     }
     private long position(AtomicReference<ExoPlayer> p){
         long[] v=new long[1];runOnMainSync(()->v[0]=p.get().getCurrentPosition());return v[0];
